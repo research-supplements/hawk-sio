@@ -1,0 +1,2224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>HAWK Spiral Toolkit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: navy top bar and pastel rounded boxes, one colour per step:
+   1 yellow · 2 green · 3 teal · 4 blue · 5 purple · 6 pink. The board reads from top to bottom and left to right:
+   cycle details | worker-attributes band over steps 1-6 | step 1 snapshot, steps 2-6 per technology function,
+   review of the framework. Under 1100px every function row becomes its own card. Single light look. */
+:root{
+  --navy:#0b1b3f; --bg:#eef0f3; --ink:#0b1b3f; --muted:#3b4560; --soft:#6b7590; --white:#ffffff;
+  --cyan:#41c3ec; --cyan-hover:#6ad3f2;
+  --blue:#c9eefb; --blue-b:#41c3ec;
+  --green:#d9f2c9; --green-b:#9fd65c;
+  --yellow:#fce9a9; --yellow-b:#f0d34a;
+  --grey:#f5f6f8; --grey-b:#c7ccd6;
+  --lilac:#eae7f6; --lilac-b:#b3a8e0;
+  --s1:#fce9a9; --s1-b:#f0d34a;   /* step colours */
+  --s2:#d9f2c9; --s2-b:#9fd65c;
+  --s3:#cdf2ea; --s3-b:#4ec7ac;
+  --s4:#c9eefb; --s4-b:#41c3ec;
+  --s5:#eae7f6; --s5-b:#a996e3;
+  --s6:#fbe0e6; --s6-b:#ec90a6;
+  --rainbow:linear-gradient(90deg,var(--s1-b),var(--s2-b),var(--s3-b),var(--s4-b),var(--s5-b),var(--s6-b));
+  --card-b:#d8dce4; --field:rgba(255,255,255,.6); --field-line:rgba(11,27,63,.35); --chip-line:rgba(11,27,63,.25);
+  --danger:#b3261e; --ok:#1f8f4c;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --radius:22px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;margin:0}
+.wrap{max-width:1900px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.mast{background:var(--navy);color:var(--white)}
+/* floating top bar: the title row scrolls away, the buttons and the "Go to" bar stay in view */
+.mast{position:sticky;top:calc(-1 * var(--mast-hide, 0px));z-index:30}
+html{scroll-padding-top:var(--sticky-h, 0px)}
+.mast .wrap{padding-block:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand h1{font-size:20px;font-weight:600;letter-spacing:.3px;line-height:1.2}
+.brand p{margin:2px 0 0;font-size:13px;opacity:.8}
+@media (max-width:900px){.brand h1{font-size:17px}}
+.mast-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:10px}
+[hidden]{display:none!important}
+.tab{appearance:none;border:0;background:none;color:var(--white);opacity:.8;padding:6px 12px;border-radius:7px;font-size:13.5px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--cyan);color:var(--navy);opacity:1;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:0;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.12);color:var(--white)}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.primary{background:var(--cyan);color:var(--navy)}
+.btn.primary:hover{background:var(--cyan-hover)}
+
+/* ---------- confirm + toast ---------- */
+.confirm{background:var(--white);border-bottom:1px solid var(--card-b)}
+.confirm .wrap{padding-block:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.confirm p{margin:0;font-weight:600}
+.mini{border:0;border-radius:9px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer;background:#e7e9ee;color:var(--ink)}
+.mini.danger{background:var(--danger);color:var(--white)}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top, 0px));transform:translateX(-50%);background:var(--navy);color:var(--white);padding:11px 18px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+
+/* ---------- page sections ---------- */
+/* page view: the board is an ordinary column of sections */
+.board{container:board / inline-size;max-width:1900px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 48px;display:flex;flex-direction:column;gap:14px}
+/* toolbar above the board */
+.toolbar{background:var(--white);border-bottom:1px solid var(--card-b);position:sticky;top:var(--mast-vis, 0px);z-index:29}
+@media (max-width:759px){
+  .mast{position:static}
+  .toolbar .goto{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
+  .toolbar .goto::-webkit-scrollbar{display:none}
+  .toolbar .goto > *{flex:none}
+}
+.toolbar .wrap{padding-block:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
+.goto{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.goto .lbl,.zoom .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--muted);margin-right:2px}
+.gbtn{border:2px solid var(--grey-b);background:var(--white);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.gbtn:hover{border-color:var(--navy)}
+.gbtn .gn{font-weight:700;margin-right:4px}
+.gbtn.g-s1{background:var(--s1);border-color:var(--s1-b)} .gbtn.g-s2{background:var(--s2);border-color:var(--s2-b)}
+.gbtn.g-s3{background:var(--s3);border-color:var(--s3-b)} .gbtn.g-s4{background:var(--s4);border-color:var(--s4-b)}
+.gbtn.g-s5{background:var(--s5);border-color:var(--s5-b)} .gbtn.g-s6{background:var(--s6);border-color:var(--s6-b)}
+.gbtn.g-wa{border-color:transparent;background:linear-gradient(var(--white),var(--white)) padding-box,var(--rainbow) border-box}
+.gbtn:hover{filter:brightness(.97);border-color:var(--navy)}
+.tools-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.zoom{display:flex;align-items:center;gap:4px}
+.zbtn{border:0;background:#eef1f7;color:var(--navy);border-radius:8px;min-width:32px;height:30px;padding:0 9px;font-size:14px;font-weight:700;cursor:pointer}
+.zbtn:hover{background:#e2e6ef}
+.zpct{min-width:48px;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.modebtn{border:1.5px solid var(--chip-line);background:var(--white);border-radius:8px;height:30px;padding:0 10px;font-size:13px;font-weight:600;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);font-style:italic}
+.canvas-only{display:none}
+.easy-btn[aria-pressed="true"]{background:var(--cyan);color:var(--navy)}
+/* easy language: slightly larger text, no italics */
+.easy .box textarea,.easy .ro{font-size:15px;line-height:1.5}
+.easy .guide,.easy .lede,.easy .wdd-head p,.easy .snap-head p,.easy .snapgrid .dim span,.easy .hint{font-style:normal}
+.easy .guide{font-size:13.5px}
+.easy .fl{font-size:14.5px}
+.easy .intro p{font-size:15.5px}
+/* board view: a draggable, zoomable canvas */
+.is-canvas .canvas-only{display:flex}
+.is-canvas .page-only{display:none}
+.viewport{position:relative}
+.is-canvas .viewport{overflow:hidden;touch-action:none;cursor:grab;background-color:var(--bg);background-image:radial-gradient(circle, rgba(11,27,63,.16) 1px, transparent 1.2px);background-size:24px 24px;user-select:none;-webkit-user-select:none}
+.is-canvas .viewport.panning{cursor:grabbing}
+.bcol{display:contents}
+/* board view: details on top, then the worker-attributes band over all six steps, then
+   step 1 | steps 2-6 | review, read from left to right */
+.is-canvas .board{position:absolute;left:0;top:0;width:3610px;max-width:none;margin:0;padding:48px;transform-origin:0 0;display:grid;grid-template-columns:960px 1780px 520px;column-gap:126px;row-gap:28px;align-items:start}
+.is-canvas .board.two{width:2962px;grid-template-columns:960px 1780px}
+.is-canvas .bcol{display:flex;flex-direction:column;gap:14px;flex:none}
+.is-canvas .bcol-left{width:960px;grid-column:1;grid-row:3}
+.is-canvas .bcol-mid{width:1780px;grid-column:2;grid-row:3;position:relative}
+.is-canvas .bcol-right{width:520px;grid-column:3;grid-row:3;position:relative}
+.is-canvas .board > .btop{grid-column:1;grid-row:1}   /* template: intro and cycle details above step 1 */
+.is-canvas .board.two > .btop{grid-column:1 / 3;flex-direction:row;align-items:flex-start;gap:24px}
+.is-canvas .board.two > .btop > .intro{flex:0 0 900px}
+.is-canvas .board.two > .btop > :not(.intro){flex:1;min-width:0}
+.is-canvas .board > .wdd{grid-column:1 / 3;grid-row:2;margin-bottom:36px}
+.is-canvas .board > footer.src{grid-column:1 / 3;grid-row:4}
+.is-canvas .bcol-mid::before{content:"";position:absolute;left:-104px;top:60px;width:82px;height:44px;background:var(--navy);opacity:.18;clip-path:polygon(0 32%,62% 32%,62% 0,100% 50%,62% 100%,62% 68%,0 68%)}
+/* arrows from the worker-attributes band into every step */
+.is-canvas .bcol-left > .snapsec,.is-canvas .grid > .colhead{position:relative}
+.is-canvas .bcol-left > .snapsec::before,.is-canvas .grid > .colhead::before{content:"";position:absolute;left:50%;top:-66px;width:22px;height:60px;margin-left:-11px;background:var(--s1-b);clip-path:polygon(36% 0,64% 0,64% 74%,100% 74%,50% 100%,0 74%,36% 74%)}
+.is-canvas .grid > .colhead.s2::before{background:var(--s2-b)} .is-canvas .grid > .colhead.s3::before{background:var(--s3-b)}
+.is-canvas .grid > .colhead.s4::before{background:var(--s4-b)} .is-canvas .grid > .colhead.s5::before{background:var(--s5-b)}
+.is-canvas .grid > .colhead.s6::before{background:var(--s6-b)}
+.is-canvas .board.anim{transition:transform .35s ease}
+.is-canvas .board textarea,.is-canvas .board input,.is-canvas .board .ro{user-select:text;-webkit-user-select:text;cursor:auto}
+.is-canvas .board .scroll{overflow:visible}
+.btop{display:flex;flex-direction:column;gap:14px}
+.intro{background:var(--white);border:1px solid #dfe3ea;border-radius:var(--radius);padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
+.intro p{margin:0;color:var(--muted);max-width:90ch;line-height:1.55}
+.intro-side{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.progress{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3b5;margin-right:6px;vertical-align:middle}
+.progress .dot.saved{background:#3ec26f}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+.switch input{width:16px;height:16px;accent-color:var(--navy)}
+
+.details{background:var(--grey);border:2.5px solid var(--grey-b);border-radius:var(--radius);padding:12px 18px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+.details .wide{grid-column:span 2}
+@container board (max-width:560px){.details .wide{grid-column:auto}}
+.inp label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.inp input{width:100%;border:1px dashed var(--field-line);background:var(--field);border-radius:10px;padding:7px 10px;font-size:14px;min-width:0;outline:none}
+.inp input:focus{background:var(--white);border-style:solid;border-color:var(--navy)}
+
+/* ---------- the design-cycle grid ---------- */
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(320px,1.75fr) minmax(180px,1fr) minmax(170px,.9fr) minmax(340px,1.9fr);gap:8px 10px;min-width:1240px}
+.colhead{grid-row:1;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border:2.5px solid;border-radius:999px}
+.colhead .ttl{font-weight:600;font-size:15px;line-height:1.2;flex:1}
+.num{font-weight:700;font-size:22px;line-height:1;color:var(--navy);opacity:.85;font-variant-numeric:lining-nums}
+.info-btn{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--chip-line);background:var(--white);color:var(--muted);font-weight:700;font-style:italic;font-family:Georgia,serif;font-size:13px;line-height:1;cursor:pointer;display:inline-grid;place-items:center}
+.info-btn:hover{border-color:var(--navy);color:var(--navy)}
+
+.cell{padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;border:2.5px solid;border-radius:18px}
+.s1.cell,.s1.colhead{background:var(--s1);border-color:var(--s1-b)} .s2.cell,.s2.colhead{background:var(--s2);border-color:var(--s2-b)}
+.s3.cell,.s3.colhead{background:var(--s3);border-color:var(--s3-b)} .s4.cell,.s4.colhead{background:var(--s4);border-color:var(--s4-b)}
+.s5.cell,.s5.colhead{background:var(--s5);border-color:var(--s5-b)} .s6.cell,.s6.colhead{background:var(--s6);border-color:var(--s6-b)}
+.frow{display:contents}
+.frow > .c2{grid-column:1;grid-row:var(--r)} .frow > .c3{grid-column:2;grid-row:var(--r)}
+.frow > .c4{grid-column:3;grid-row:var(--r)} .frow > .c5{grid-column:4;grid-row:var(--r)} .frow > .c6{grid-column:5;grid-row:var(--r)}
+.cell-label{display:none;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.cell-label .num{font-size:18px}
+.snapsec{background:var(--yellow);border:2.5px solid var(--yellow-b);border-radius:var(--radius);padding:12px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.snap-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.snap-head h2{font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px}
+.snap-head p{margin:0;color:var(--muted);font-size:13.5px;font-style:italic;flex:1;min-width:220px}
+.snapgrid{display:grid;grid-template-columns:minmax(150px,.55fr) repeat(3,minmax(0,1fr));gap:10px 14px;align-items:start}
+.snapgrid .dim{padding-top:2px}
+.snapgrid .dim b{display:block;font-size:14.5px}
+.snapgrid .dim span{display:block;font-size:12px;color:var(--muted);font-style:italic;line-height:1.35;margin-top:2px}
+.snapgrid .ro{background:rgba(255,255,255,.65)}
+.snaprow{display:contents}
+@container board (max-width:900px){
+  .snapgrid{grid-template-columns:1fr;gap:8px}
+  .snaprow{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.35);border-radius:16px;padding:10px 12px}
+}
+.count{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.fn-head{display:flex;gap:8px;align-items:flex-start}
+.fn-no{flex:none;min-width:22px;height:22px;border-radius:50%;background:var(--navy);color:var(--white);font-weight:700;font-size:12px;display:grid;place-items:center;font-variant-numeric:tabular-nums;margin-top:1px}
+.fn-name{font-weight:600;font-size:15px;line-height:1.25}
+.dots{display:flex;gap:4px;align-items:center}
+.dots .d{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(11,27,63,.35);background:var(--white)}
+.dots .d.on{background:var(--navy);border-color:var(--navy)}
+
+/* fields: bold underlined sub-label, italic e.g. line, dashed textarea (as in the workforce canvas) */
+.fld{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fl{font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;color:var(--ink)}
+.fl.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.box{display:flex;flex-direction:column;gap:4px;min-width:0}
+.box textarea{width:100%;min-height:56px;resize:vertical;border:1px dashed var(--field-line);border-radius:10px;background:var(--field);padding:7px 10px;font-size:13.5px;line-height:1.4;outline:none;field-sizing:content}
+.box textarea:focus{background:var(--white);border-style:solid;border-color:var(--navy)}
+.box textarea::placeholder{color:rgba(11,27,63,.42)}
+.guide{margin:0;font-size:12.5px;font-style:italic;line-height:1.35;color:var(--muted)}
+.hide-guide .guide,.hide-guide .intro,.hide-guide .snap-head p,.hide-guide .wdd-head p,.hide-guide .lede{display:none}
+.tbd{display:inline-block;font-style:normal;font-size:11.5px;font-weight:600;color:var(--soft);border:1px dashed var(--soft);border-radius:6px;padding:0 6px;line-height:1.5}
+.ro{background:rgba(255,255,255,.55);border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.4;white-space:pre-wrap}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.quad .span2{grid-column:1 / -1}
+
+.chips{display:flex;flex-direction:column;gap:6px}
+.chip{display:flex;gap:8px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.6);border:1.5px solid var(--chip-line);border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.25;cursor:pointer;color:var(--ink)}
+.chip b{font-size:16px;line-height:1;min-width:12px}
+.chip:hover{border-color:var(--navy);background:var(--white)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.chip.static{cursor:default}
+.chip.static:hover{background:var(--navy)}
+.other-pr{margin-top:4px}
+
+/* ---------- worker attributes band ---------- */
+.wdd{border:3px solid transparent;background:linear-gradient(var(--white),var(--white)) padding-box,var(--rainbow) border-box;border-radius:var(--radius);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.wdd-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wdd-head h2{font-size:20px;font-weight:500}
+.wdd-head p{margin:0;color:var(--muted);font-size:13.5px;font-style:italic;flex:1;min-width:200px}
+.wa-safe{margin:0;font-size:12.5px;color:var(--muted);background:var(--grey);border-left:4px solid var(--navy);border-radius:6px;padding:6px 10px;max-width:120ch}
+.wa-groups{display:grid;grid-template-columns:3fr 1fr 2fr;gap:12px 18px;align-items:start}
+.wa-gh{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--grey-b);padding-bottom:4px;margin-bottom:8px}
+.wa-gh span{font-weight:600;text-transform:none;letter-spacing:0}
+.wa-cards{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px 12px}
+@container board (max-width:1300px){.wa-groups{grid-template-columns:1fr}}
+@container board (max-width:620px){.wa-cards{grid-template-columns:1fr}}
+.wdd-card{display:flex;flex-direction:column;min-width:0}
+.wdd-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.wdd-check input{accent-color:var(--navy);width:15px;height:15px;margin:0}
+
+.summary{background:var(--grey);border:2.5px solid var(--grey-b);border-radius:var(--radius);padding:14px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.summary h2{font-size:20px;font-weight:500}
+.summary .lede{margin:2px 0 0;color:var(--muted);font-size:13.5px;font-style:italic}
+.sum-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.rev-q{font-size:13.5px;font-weight:600;margin:0 0 4px}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,30px) 24px;gap:5px 6px;align-items:center;font-size:13px}
+.rate .rh{font-size:11.5px;font-weight:700;color:var(--muted);text-align:center}
+.rate .rl{line-height:1.25}
+.rate .rl .gn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-right:6px;font-size:11.5px;font-weight:700;border:2px solid var(--grey-b);background:var(--white)}
+.rate .rl .gn.wa{border-color:transparent;background:linear-gradient(var(--white),var(--white)) padding-box,var(--rainbow) border-box}
+.rate .r{position:relative;cursor:pointer}
+.rate .r input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.rate .r span{display:grid;place-items:center;height:28px;border-radius:8px;border:1.5px solid var(--chip-line);background:rgba(255,255,255,.8);font-weight:600}
+.rate .r:hover span{border-color:var(--navy)}
+.rate .r input:checked + span{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.rate .r input:focus-visible + span{outline:2px solid var(--cyan);outline-offset:1px}
+.rate .rc{border:0;background:none;color:var(--soft);font-size:16px;line-height:1;cursor:pointer;padding:0;width:24px;height:24px;border-radius:6px}
+.rate .rc:hover{background:#e7e9ee;color:var(--ink)}
+.rate-scale{margin:4px 0 0;font-size:12px;color:var(--muted)}
+@container board (max-width:900px){.sum-fields{grid-template-columns:1fr}}
+.review .sum-fields{grid-template-columns:1fr}
+
+/* ---------- examples ---------- */
+.ex-pick{display:flex;flex-wrap:wrap;gap:6px}
+.ex-pick button{border:1.5px solid var(--chip-line);background:var(--white);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.ex-pick button[aria-pressed="true"]{background:var(--navy);color:var(--white);border-color:var(--navy)}
+.ex-head{background:var(--white);border:2px solid var(--card-b);border-radius:var(--radius);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.ex-head h2{font-size:22px;font-weight:600}
+.ex-head .sub{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.ex-ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 16px}
+.ex-ctx .ro{background:var(--grey)}
+
+/* ---------- dialog ---------- */
+dialog{border:0;border-radius:16px;background:var(--white);color:var(--ink);padding:0;width:min(600px, calc(100% - 32px));max-height:min(80vh, 720px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,27,63,.55)}
+.dlg-head{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 8px;position:sticky;top:0;background:var(--white)}
+.dlg-head h2{font-size:20px;font-weight:600;flex:1}
+.dlg-body{padding:4px 24px 22px;display:flex;flex-direction:column;gap:10px}
+.dlg-body p{margin:0;max-width:70ch;color:#333;line-height:1.5}
+.dlg-body dl{margin:0;display:grid;gap:8px}
+.dlg-body dt{font-weight:600}
+.dlg-body dd{margin:0;color:var(--muted)}
+dialog.wide{width:min(780px, calc(100% - 32px));max-height:min(88vh, 900px)}
+.dlg-sub{font-size:15.5px;font-weight:600;margin:6px 0 0}
+dialog.wide .dlg-body p{max-width:none}
+.dlg-body .dlg-about{margin-top:6px;padding-top:10px;border-top:1px solid var(--card-b);font-size:12.5px;color:var(--muted)}
+.dlg-body ul,.dlg-body ol{margin:0;padding-left:22px;display:grid;gap:5px;line-height:1.5;color:#333}
+.dlg-foot{display:flex;justify-content:flex-end;padding-top:6px}
+/* ---------- tour ---------- */
+.tour{position:fixed;inset:0;z-index:40}
+.tour-spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(11,27,63,.55);outline:3px solid var(--cyan);transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease;pointer-events:none}
+.tour-spot.none{left:50%;top:45%;width:0;height:0;outline:none}
+.tour-card{position:fixed;width:min(370px, calc(100vw - 32px));background:var(--white);color:var(--ink);border-radius:16px;padding:16px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px}
+.tour-card h2{font-size:17px;font-weight:600;padding-right:28px}
+.tour-card p{margin:0;line-height:1.5;color:#333}
+.tour-card .x{position:absolute;right:10px;top:10px;width:28px;height:28px}
+.tour-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tour-foot .cnt{font-size:12px;color:var(--muted);margin-right:auto}
+.tour-foot .mini.go{background:var(--navy);color:var(--white)}
+.x{border:0;background:#e7e9ee;border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:17px;line-height:1;color:var(--ink)}
+
+footer.src{color:var(--muted);font-size:12.5px;max-width:120ch}
+footer.src p{margin:0}
+
+/* ---------- narrow: rows become cards ---------- */
+@container board (max-width:1099px){
+  .scroll{overflow:visible}
+  .grid{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .grid > .colhead{display:none}
+  .frow{display:flex;flex-direction:column;gap:8px;background:var(--white);border:2px solid var(--card-b);border-radius:var(--radius);padding:10px}
+  .cell-label{display:flex}
+  .fn-name{font-size:17px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+
+@container board (max-width:520px){.quad{grid-template-columns:1fr}}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+@media print{
+  .rate .rc{visibility:hidden}
+  .toolbar{display:none!important}
+  .mast{position:static!important}
+  .viewport{height:auto!important;overflow:visible!important;background:none!important}
+  .board{position:static!important;transform:none!important;width:auto!important}
+  @page{size:A3 landscape;margin:10mm}
+  .actions,.tabs,.intro-side,.confirm,.toast,.info-btn,.tour{display:none!important}
+  .mast{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cell,.colhead,.wdd,.snapsec{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .scroll{overflow:visible}
+  .grid{min-width:0}
+  .frow,.cell,.wdd,.summary,.details,.btop{break-inside:avoid}
+  textarea{resize:none}
+}
+</style>
+
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="brand">
+      <div>
+        <h1><span id="fw-short">HAWK Spiral</span> · <span id="fw-sub">Design Toolkit</span></h1>
+        <p id="fw-full">Human-Centric AI Work-System Design Kit (HAWK)</p>
+      </div>
+    </div>
+    <div class="mast-right">
+      <nav class="tabs" id="tabs-spiral" role="tablist" aria-label="Views">
+        <button class="tab" role="tab" id="tab-template" aria-controls="view-template" aria-selected="true" data-view="template" data-t="tabTemplate">Six-step design template</button>
+        <button class="tab" role="tab" id="tab-examples" aria-controls="view-examples" aria-selected="false" data-view="examples" data-t="tabExample">Illustrative example</button>
+      </nav>
+      <div class="actions" id="actions">
+        <button class="btn" id="btn-tour" type="button" data-t="btnTour">Tour</button>
+        <button class="btn" id="btn-manual" type="button" data-t="btnManual">Manual</button>
+        <button class="btn easy-btn" id="btn-easy" type="button" aria-pressed="false" data-t="easyBtn">Easy language</button>
+        <button class="btn" id="btn-open" type="button" data-t="btnOpen">Import</button>
+        <button class="btn" id="btn-save" type="button" hidden data-t="btnSave">Export</button>
+        <button class="btn" id="btn-csv" type="button" hidden data-t="btnCsv">Export CSV</button>
+        <button class="btn" id="btn-print" type="button" hidden data-t="btnPrint">Print</button>
+        <button class="btn" id="btn-clear" type="button" data-t="btnClear">Clear</button>
+        <input type="file" id="file-in" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="confirm" id="confirm" role="alertdialog" aria-labelledby="confirm-q" hidden>
+  <div class="wrap">
+    <p id="confirm-q" data-t="confirmQ">Clear every entry in the template? Save a file first if you want to keep them.</p>
+    <button class="mini danger" id="confirm-yes" type="button" data-t="confirmYes">Clear entries</button>
+    <button class="mini" id="confirm-no" type="button" data-t="confirmNo">Keep entries</button>
+  </div>
+</div>
+
+<main>
+  <section id="view-template" role="tabpanel" aria-labelledby="tab-template">
+    <div class="toolbar">
+      <div class="wrap">
+        <div class="goto" role="group" aria-label="Go to part of the board" id="goto-template"></div>
+        <div class="tools-right">
+          <span class="progress" id="progress" aria-live="polite"></span>
+          <label class="switch"><input type="checkbox" class="guide-toggle" id="guide-toggle" checked> <span data-t="showGuide">Show guidance</span></label>
+          <div class="zoom canvas-only" role="group" aria-label="Zoom">
+            <button class="zbtn" type="button" data-zoom="out" aria-label="Zoom out">−</button>
+            <span class="zpct" data-zpct>100%</span>
+            <button class="zbtn" type="button" data-zoom="in" aria-label="Zoom in">+</button>
+            <button class="zbtn" type="button" data-zoom="fit" data-t="fit">Fit</button>
+          </div>
+          <button class="modebtn" type="button" data-mode aria-pressed="true">Page view</button>
+        </div>
+      </div>
+    </div>
+    <div class="viewport" id="vp-template">
+      <div class="board" id="board-template">
+       <div class="btop">
+        <div class="intro">
+          <p data-t="introTpl"></p>
+          <p class="hint canvas-only" data-t="hintTpl"></p>
+        </div>
+        <div class="details" id="cycle-details"></div>
+       </div>
+       <section class="wdd" id="tpl-wa" aria-labelledby="tpl-wa-h"></section>
+       <div class="bcol bcol-left">
+        <section class="snapsec" id="tpl-snap" aria-labelledby="tpl-snap-h"></section>
+       </div>
+       <div class="bcol bcol-mid">
+        <div class="scroll"><div class="grid" id="tpl-grid"></div></div>
+       </div>
+       <div class="bcol bcol-right">
+        <section class="summary review" id="tpl-review" aria-labelledby="tpl-rev-h"></section>
+       </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-examples" role="tabpanel" aria-labelledby="tab-examples" hidden>
+    <div class="toolbar">
+      <div class="wrap">
+        <div class="goto" role="group" aria-label="Go to part of the board" id="goto-examples"></div>
+        <div class="tools-right">
+          <div class="ex-pick" id="ex-pick"></div>
+          <div class="zoom canvas-only" role="group" aria-label="Zoom">
+            <button class="zbtn" type="button" data-zoom="out" aria-label="Zoom out">−</button>
+            <span class="zpct" data-zpct>100%</span>
+            <button class="zbtn" type="button" data-zoom="in" aria-label="Zoom in">+</button>
+            <button class="zbtn" type="button" data-zoom="fit" data-t="fit">Fit</button>
+          </div>
+          <button class="modebtn" type="button" data-mode aria-pressed="true">Page view</button>
+        </div>
+      </div>
+    </div>
+    <div class="viewport" id="vp-examples">
+      <div class="board two" id="board-examples">
+       <div class="btop">
+        <div class="intro">
+          <p data-t="introEx"></p>
+          <p class="hint canvas-only" data-t="hintEx"></p>
+        </div>
+        <div class="ex-head" id="ex-head"></div>
+       </div>
+       <section class="wdd" id="ex-wa" aria-labelledby="ex-wa-h" data-readonly></section>
+       <div class="bcol bcol-left">
+        <section class="snapsec" id="ex-snap" aria-labelledby="ex-snap-h" data-readonly></section>
+       </div>
+       <div class="bcol bcol-mid">
+        <div class="scroll"><div class="grid" id="ex-grid" data-readonly></div></div>
+       </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="info" aria-labelledby="info-title">
+  <div class="dlg-head"><h2 id="info-title"></h2><button class="x" id="info-close" type="button" aria-label="Close">×</button></div>
+  <div class="dlg-body" id="info-body"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot none" id="tour-spot"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"></div>
+</div>
+
+<script>
+/* =====================================================================
+   CONTENT — everything below this line up to "STRUCTURE" is text.
+   Replace or extend it without touching the rendering code.
+   Empty strings render as "To follow" / "Guidance to follow".
+   ===================================================================== */
+/* Name and version; the storage keys are kept from earlier versions so saved work still loads */
+const FRAMEWORK = {
+  short:"HAWK Spiral",
+  full:"Human-Centric AI Work-System Design Kit (HAWK)",
+  version:"Version 20 · workshop version with the review of the framework · 1 December 2026",
+  storageKey:"haispiral-wdc-v1",
+  uiKey:"haispiral-ui-v1",
+};
+/* The six steps */
+const STEPS = [
+  {
+    n:1,
+    title:"Establish current work snapshot",
+    short:"Snapshot",
+    about:"Agree the work-system boundary with the people involved, for example managers, production engineers, work-design specialists, technology developers, supervisors, and workers or their representatives. Then document the pain points and needs at work in the task, knowledge, social and work-context characteristics. Distinguish formal procedures from actual practice, support problems with evidence such as workplace observations, operational records or worker accounts, and note uncertainties. The snapshot is one shared baseline for all technology functions: fill it in once in the snapshot table.",
+  },
+  {
+    n:2,
+    title:"Identify AI-enabled technology functions",
+    short:"Functions",
+    about:"Identify AI-enabled technology functions that may address the pain points and needs from Step 1, and describe what each is intended to make possible for workers in this work system. This is a possibility, not a guaranteed outcome; whether it is realized depends on how the function is built into the work and on worker attributes. Analyze functions separately, even within one application; some use AI, others are conventional digital functions. Select only the functions relevant to this cycle.",
+  },
+  {
+    n:3,
+    title:"Assess effects on work characteristics",
+    short:"Effects",
+    about:"Compare the current and the intended work-system configuration. For each selected function, note how it may change task, knowledge, social and work-context characteristics; a function can change several dimensions and leave others unchanged. The same change may affect workers differently depending on their demographic, competency and psychological attributes. Effects are anticipated, not observed.",
+  },
+  {
+    n:4,
+    title:"Diagnose human-system issues",
+    short:"Issues",
+    about:"Diagnose whether, and under which conditions, the anticipated changes may create human-system issues: difficulties arising from the interaction among workers, technologies, task requirements and the organization of work. Consider information availability, time pressure, decision authority, competency requirements, coordination dependencies, physical working conditions and access to support. Record the worker attributes and contextual conditions involved, with the evidence, assumptions and remaining uncertainties.",
+  },
+  {
+    n:5,
+    title:"Select work-system design principles",
+    short:"Principles",
+    about:"Translate each diagnosed issue into one or more work-system design principles. A principle states the intended objective of the design response without prescribing an intervention. Choose by the diagnosed issue, not by the technology function; one issue may need complementary principles. If none of the four fits, describe your own under Other principle.",
+  },
+  {
+    n:6,
+    title:"Specify intervention directions",
+    short:"Interventions",
+    about:"Specify coordinated intervention directions in five domains: task characteristics, knowledge characteristics, social characteristics, work context characteristics and AI-enabled technology design. For each, consider the affected roles, the proposed change, who implements it, the resources needed, and how it addresses the issue and principle. After implementation, review the result against the snapshot; it becomes the updated snapshot for the next HAWK Spiral cycle.",
+  },
+];
+/* Step 1: one shared snapshot per work dimension */
+const SNAPSHOT_COLS = [
+  { id:"current", label:"Work snapshot", prompt:null },   /* prompt per characteristic: WORK_DIMS.now */
+  { id:"pain", label:"Pain points", prompt:"What is difficult now, and how do you know?" },
+  { id:"needs", label:"Needs at work", prompt:"What do workers need to do this work well?" },
+];
+/* Step 2: technology function categories */
+const FUNCTIONS = [
+  {
+    id:"guidance",
+    name:"Procedural guidance and instruction delivery",
+    def:"Provides instructions for an assigned operation, including methods, steps and precautions.",
+    example:"A tablet retrieves the approved assembly instructions for a product variant and shows the fastening sequence and torque requirements. The operator performs the work.",
+  },
+  {
+    id:"monitoring",
+    name:"Operational monitoring and information presentation",
+    def:"Collects, organizes and presents information about what is happening in production, including status displays, trends and alerts against specified criteria.",
+    example:"A dashboard displays machine temperature, cycle time and production progress, and flags a temperature limit violation without selecting a corrective action.",
+  },
+  {
+    id:"decision",
+    name:"Diagnostic and corrective decision support",
+    def:"Analyzes operational evidence to identify possible causes or recommend product disposition, maintenance responses or process corrections.",
+    example:"An AI inspection application evaluates a surface defect and recommends accepting, reworking or rejecting the component, with supporting evidence for an inspector to review.",
+  },
+  {
+    id:"workflow",
+    name:"Workflow execution and handover management",
+    def:"Records task completion, updates work states, and communicates or initiates handovers within an established workflow, without determining a new assignment.",
+    example:"After an operator confirms assembly completion, the manufacturing execution system updates the order status and notifies the inspection station already designated in the routing.",
+  },
+  {
+    id:"scheduling",
+    name:"Resource allocation and production scheduling",
+    def:"Proposes or determines who or what performs an operation, in what sequence and at what time, subject to resource and production constraints.",
+    example:"Following a machine breakdown, a scheduling application proposes moving an order to another machine and assigning an appropriately qualified operator, with revised start times.",
+  },
+  {
+    id:"actuation",
+    name:"Physical process control and actuation",
+    def:"Executes commands that change the physical production process, such as adjusting machine settings, moving materials or operating equipment.",
+    example:"Following authorization of a revised welding setting, the controller applies the new current to the welding equipment.",
+  },
+];
+/* Work characteristics. 'now' and 'effect' are neutral guiding questions;
+   'elements' (what each characteristic covers) only appears in the step information */
+const WORK_DIMS = [
+  {
+    id:"task",
+    label:"Task characteristics",
+    full:"Task characteristics",
+    now:"How are the tasks carried out now?",
+    effect:"What could change in how the tasks are carried out?",
+    elements:"Autonomy, task variety, task significance, task identity, feedback from the work",
+  },
+  {
+    id:"knowledge",
+    label:"Knowledge characteristics",
+    full:"Knowledge characteristics",
+    now:"What knowledge and skills does the work require now?",
+    effect:"What could change in the knowledge and skills the work requires?",
+    elements:"Work complexity, information processing, problem solving, skill variety, specialization",
+  },
+  {
+    id:"social",
+    label:"Social characteristics",
+    full:"Social characteristics",
+    now:"How do people work together now?",
+    effect:"What could change in how people work together?",
+    elements:"Social support, initiated interdependence, received interdependence, interaction outside the organization, feedback from others",
+  },
+  {
+    id:"context",
+    label:"Work context characteristics",
+    full:"Work context characteristics",
+    now:"What are the physical working conditions now?",
+    effect:"What could change in the physical working conditions?",
+    elements:"Ergonomics, physical demands, work conditions, equipment use",
+  },
+];
+/* Step 6: intervention domains. 'prompt' is a neutral question; 'covers' only appears in the step information */
+const INTERVENTION_DIMS = [
+  { id:"task", label:"Task characteristics", prompt:"What could be changed in the tasks to address the issue?",
+    covers:"Task allocation, autonomy, work sequencing, exception handling" },
+  { id:"knowledge", label:"Knowledge characteristics", prompt:"What could be changed in knowledge and skills to address the issue?",
+    covers:"Training, practical experience, information interpretation, competency development" },
+  { id:"social", label:"Social characteristics", prompt:"What could be changed in how people work together to address the issue?",
+    covers:"Responsibilities, communication, coordination, access to support" },
+  { id:"context", label:"Work context characteristics", prompt:"What could be changed in the working conditions to address the issue?",
+    covers:"Working conditions, ergonomics, equipment accessibility, physical workload" },
+  { id:"tech", label:"AI-enabled technology design", prompt:"How could the technology be designed to address the issue?",
+    covers:"Interface design, information visibility, alert management, operating modes, access permissions, system recovery" },
+];
+/* Step 5: work-system design principles */
+const PRINCIPLES = [
+  {
+    id:"A",
+    name:"Preserve meaningful human contribution",
+    def:"Organize work so that workers can use relevant judgment and skills, understand their contribution to the outcome, and keep appropriate responsibility for identifiable work.",
+  },
+  {
+    id:"B",
+    name:"Align system demands with worker capabilities",
+    def:"Configure task, information, social and physical demands in relation to the demonstrated knowledge, skills and abilities of workers. Alignment includes adapting work, interfaces, support and learning opportunities rather than relying only on worker adaptation.",
+  },
+  {
+    id:"C",
+    name:"Enable effective human oversight with real authority",
+    def:"Give responsible workers the evidence, understanding, time and authorized means to assess recommendations, challenge decisions, escalate uncertainty and intervene within defined operating limits.",
+  },
+  {
+    id:"D",
+    name:"Design for effective human-AI coordination",
+    def:"Make roles, information dependencies, handovers and exception routes clear enough for people to coordinate with AI-supported functions and with one another.",
+  },
+];
+/* Worker attributes: three dimensions */
+const ATTR_DIMS = [
+  {
+    id:"D",
+    name:"Demographic",
+    def:"Individual background characteristics: age, gender, and ethnic or migration background. They may support assessment of workforce composition and equitable access to tasks and learning opportunities, but must not be used to infer individual capabilities.",
+  },
+  {
+    id:"C",
+    name:"Competency",
+    def:"Demonstrated task-relevant knowledge, skills and abilities that matter for manufacturing tasks and the use of AI-enabled technologies, evaluated against actual task requirements.",
+  },
+  {
+    id:"P",
+    name:"Psychological",
+    def:"Work-related motivation and personal initiative, relevant to expressed preferences, participation and proactive contributions to redesign. They do not determine performance or entitlement to participation.",
+  },
+];
+/* Worker attributes: operational definition and illustrative AI-enabled redesign use */
+const ATTRIBUTES = [
+  {
+    id:"age",
+    dim:"D",
+    code:"D1",
+    label:"Age",
+    def:"Chronological age, relevant to age-inclusive design but not an indicator of individual competence.",
+    use:"Test the usability of AI-assisted workstation displays and training across age groups, then adapt to assessed needs.",
+  },
+  {
+    id:"gender",
+    dim:"D",
+    code:"D2",
+    label:"Gender",
+    def:"Worker-reported gender, relevant to evaluating fairness in access to tasks and development.",
+    use:"Analyze whether AI-supported task assignments or training opportunities produce unjustified disparities across gender groups, then investigate underlying work-system conditions.",
+  },
+  {
+    id:"background",
+    dim:"D",
+    code:"D3",
+    label:"Ethnic and migration background",
+    def:"Ethnic or migration background, relevant to assessing inclusion and unequal access to job opportunities.",
+    use:"Assess whether access to AI-supported task assignments and training differs across relevant groups, and investigate observed barriers without making individual-level assumptions.",
+  },
+  {
+    id:"ksa",
+    dim:"C",
+    code:"C1",
+    label:"Knowledge, skills and abilities",
+    def:"Verified task knowledge, acquired proficiencies and demonstrated capacities relevant to manufacturing activities.",
+    use:"Compare AI-proposed assignments with demonstrated task competencies and required qualifications; identify additional training or technological support where needed.",
+  },
+  {
+    id:"initiative",
+    dim:"P",
+    code:"P1",
+    label:"Personal initiative",
+    def:"A tendency to initiate constructive work improvements or participate proactively in redesign, considered alongside opportunities and organizational support.",
+    use:"Invite input from all affected workers on AI-supported procedures; do not limit participation to those who volunteer or display greater initiative.",
+  },
+  {
+    id:"motivation",
+    dim:"P",
+    code:"P2",
+    label:"Motivation",
+    def:"Work-related motives and preferences that may influence engagement with particular tasks and work arrangements.",
+    use:"Elicit voluntary preferences for autonomy, task variety or development when considering feasible job configurations.",
+  },
+];
+function exampleRow(){
+  return { cycle:"",
+    effects:{ task:"", knowledge:"", social:"", context:"" }, issue:"", principles:[],
+    interventions:{ task:"", knowledge:"", social:"", context:"", tech:"" } };
+}
+const EXAMPLES = [
+  {
+    id:"line-a",
+    title:"Appliance assembly work system",
+    subtitle:"Fictional illustration · Company A, Line A. All case details and numerical values are constructed for illustration, not observed empirical results.",
+    context:{
+      users:"The illustrative design team includes a production manager responsible for decisions, a manufacturing engineer facilitating the analysis, and workers from both shifts who describe actual practices and exceptions. Quality, training, ergonomics, maintenance and technology specialists examine relevant evidence and requirements. Participation by affected workers is part of work-system redesign, not merely the operation of newly introduced technology.",
+      boundary:"Company A assembles three variants of control modules for domestic ventilation units. Line A has six operators per shift across assembly, inspection, rework and material handling, with an additional shift leader. The defined system extends from kitted order release to release for packing, including local allocation and handovers. Other production lines and upstream purchasing fall outside the boundary.",
+      technology:"An existing AI-assisted camera recommends whether visible connector anomalies warrant further inspection. It does not establish electrical continuity or overall product conformity. Inspectors retain disposition authority, and electrical and functional checks remain mandatory, including after rework. The camera's recommendations, printed instructions and handover records are not yet connected within a shared information workflow.",
+      support:"Individually expressed support needs: one operator requests visual alerts, two request adjustable displays, and three request guided practice with ambiguous camera recommendations. These needs may overlap. They concern accessibility and learning provisions, not needs inferred from age, gender, ethnic background or psychological profiling. For task responsibilities, the team would use demonstrated competencies and voluntary worker input alongside the requirements of each task.",
+    },
+    snapshot:{
+      task:{
+        current:"Printed instructions allow permitted subtask choices. Inspectors decide disposition. Shift leaders allocate work using a spreadsheet.",
+        pain:"Separate instructions and inspection advice complicate exception handling.",
+        needs:"Correct variant instructions, permitted method choices, and a clear hold route.",
+      },
+      knowledge:{
+        current:"Work requires variant recognition and interpretation of connector conditions. Four operators are qualified for inspection and four for rework. These groups may overlap.",
+        pain:"Camera advice and disagreement procedures are explained informally.",
+        needs:"Practice with ambiguous advice, access to task rationale, and assignments consistent with demonstrated competence.",
+      },
+      social:{
+        current:"Defects and handovers rely on verbal messages and paper slips. In the fictional baseline, 16 of 80 sampled transfers lack required information.",
+        pain:"Incomplete records obscure case ownership and readiness.",
+        needs:"Acknowledged transfers, named responsibility, and access to quality expertise on both shifts.",
+      },
+      context:{
+        current:"Operators move labeled trays between stations. A fixed monitor displays camera advice. Production noise can mask audible alerts.",
+        pain:"Alerts and display placement do not meet all access needs.",
+        needs:"Visual alerts, adjustable displays, and unobstructed handling routes.",
+      },
+    },
+    rows:{
+      guidance:{
+        cycle:"Proposed change in this cycle. A supporting digital function: it does not use AI.",
+        effects:{
+          task:"Method choices may narrow if screens prescribe every substep.",
+          knowledge:"Less document search. Continuing need to understand connector variants.",
+          social:"Peer coaching may be displaced by screen use.",
+          context:"New tablet use changes viewing and reaching demands.",
+        },
+        issue:"Instructions may conceal task rationale, constrain legitimate variation, or be inaccessible during assembly.",
+        principles:["A"],
+        interventions:{
+          task:"Keep permitted subtask choices and a hold route for exceptions.",
+          knowledge:"Explain connector checks. Practice all three variants.",
+          social:"Retain peer coaching and requests for instruction correction.",
+          context:"Fit adjustable tablet mounts at assembly stations.",
+          tech:"Retrieve approved revisions. Offer accessible diagrams and optional detail.",
+        },
+      },
+      monitoring:{
+        cycle:"Proposed change in this cycle. A supporting digital function: it does not use AI.",
+        effects:{
+          task:"Inspection and rework progress may become more visible.",
+          knowledge:"Less status search. Additional signal interpretation.",
+          social:"Shared information may reduce repeated verbal inquiries.",
+          context:"Additional display use and visual notifications may change viewing demands.",
+        },
+        issue:"Frequent notifications may interrupt required checks. Inaccessible or outdated signals may obscure unresolved work.",
+        principles:["B"],
+        interventions:{
+          task:"Separate inspection checks from scheduled queue review.",
+          knowledge:"Practice distinguishing routine states from actionable alerts.",
+          social:"Give each unresolved hold a named owner.",
+          context:"Provide visible alerts and suitable viewing positions.",
+          tech:"Show timestamps. Distinguish stale data. Group routine notifications.",
+        },
+      },
+      decision:{
+        cycle:"Proposed change in this cycle. The only AI function: the existing camera's recommendation. The camera model and decision threshold stay unchanged.",
+        effects:{
+          task:"Inspector authority may become clearer but could remain merely nominal without supporting evidence and time.",
+          knowledge:"Greater emphasis on verifying advice and ambiguous images.",
+          social:"More structured access to quality expertise.",
+          context:"Image review changes monitor and input use.",
+        },
+        issue:"Inspectors may accept advice without adequate evidence or time, while remaining responsible for release.",
+        principles:["C"],
+        interventions:{
+          task:"Retain inspector disposition and all required product checks.",
+          knowledge:"Practice disagreement, poor images, and model limitations.",
+          social:"Provide quality escalation coverage on both shifts.",
+          context:"Adjust monitor position for evidence review.",
+          tech:"Show image and recommendation separately. Log human decisions and reasons.",
+        },
+      },
+      workflow:{
+        cycle:"Proposed change in this cycle. A supporting digital function: it does not use AI.",
+        effects:{
+          task:"Completion criteria become explicit. Case continuity may improve.",
+          knowledge:"Workers must interpret shared status and exception rules.",
+          social:"Sending and receiving dependencies become explicit.",
+          context:"Scanners are added at existing transfer points.",
+        },
+        issue:"A record may advance without the physical unit or an accepting recipient. Unresolved cases may lose ownership.",
+        principles:["D"],
+        interventions:{
+          task:"Keep units on hold until required acknowledgment.",
+          knowledge:"Practice missing, duplicate, and conflicting records.",
+          social:"Name sender, recipient, and escalation owner.",
+          context:"Place scanners beside labeled transfer trays.",
+          tech:"Check serial identity. Record acknowledgment. Permit traceable corrections.",
+        },
+      },
+      scheduling:{
+        cycle:"Not changed in this cycle. Resource allocation stays under the shift leader's manual control.",
+        effects:{
+          task:"No direct change to scheduling authority proposed.",
+          knowledge:"Existing assignment-related skill requirements remain.",
+          social:"Leader consultation remains. Queue changes may affect coordination.",
+          context:"No new task locations or physical assignments proposed.",
+        },
+        issue:"A changed rework queue could exceed qualified cover. Introducing automated allocation now would add an untested dependency.",
+        principles:["B"],
+        interventions:{
+          task:"Retain leader approval and worker review of assignments.",
+          knowledge:"Keep qualifications current. Protect planned practice.",
+          social:"Review queues at the existing shift meeting.",
+          context:"Retain access and recovery arrangements.",
+          tech:"Leave allocation automation disabled. Use queue evidence to scope a later cycle.",
+        },
+      },
+      actuation:{
+        cycle:"Not changed in this cycle. No AI-driven physical actuation is introduced.",
+        effects:{
+          task:"No direct transfer of physical execution proposed.",
+          knowledge:"Existing handling and equipment skills remain necessary.",
+          social:"Operator and maintenance responsibilities remain unchanged.",
+          context:"Existing tray routes and machine operating conditions remain.",
+        },
+        issue:"Automatic routing would introduce recovery and physical interaction demands that this cycle does not evaluate.",
+        principles:["C"],
+        interventions:{
+          task:"Retain existing equipment and routing responsibilities.",
+          knowledge:"Maintain required handling and recovery competence.",
+          social:"Retain maintenance and restart coordination.",
+          context:"Check that added devices do not obstruct existing routes.",
+          tech:"Keep AI disconnected from actuation. Assess any future connection in a new cycle.",
+        },
+      },
+    },
+    attributes:{
+      age:"Not used: support needs are not inferred from age.",
+      gender:"Not used: support needs are not inferred from gender.",
+      background:"Not used: support needs are not inferred from ethnic background.",
+      ksa:"Four operators are qualified for inspection and four for rework; these groups may overlap. Task responsibilities would follow demonstrated competencies alongside the requirements of each task.",
+      initiative:"Workers from both shifts take part in the design team and describe actual practices and exceptions; their participation is part of the redesign.",
+      motivation:"Voluntary worker input is used, alongside task requirements, when considering task responsibilities. No psychological profiling.",
+    },
+  },
+];
+const EXAMPLE_CONTEXT_FIELDS = [
+  { id:"users", label:"Design team" },
+  { id:"boundary", label:"Work-system boundary" },
+  { id:"technology", label:"Existing technology and authority" },
+  { id:"support", label:"Individually expressed support needs" },
+];
+/* Interface text. "std" is the research wording; "easy" is the easy-language version.
+   A key missing from "easy" falls back to "std". */
+const L = {
+  std:{
+    tabTemplate:"Six-step design template",
+    tabExample:"Illustrative example",
+    easyBtn:"Easy language",
+    btnOpen:"Import",
+    btnSave:"Export",
+    btnCsv:"Export CSV",
+    btnPrint:"Print",
+    btnClear:"Clear",
+    btnTour:"Tour",
+    btnManual:"Manual",
+    appSpiral:"HAWK Spiral",
+    goto:"Go to",
+    gReview:"Review",
+    gContext:"Example context",
+    showGuide:"Show guidance",
+    pageView:"Page view",
+    boardView:"Board view",
+    fit:"Fit",
+    introTpl:"Work through one HAWK Spiral cycle. Describe the current work in step 1, then follow each technology function from left to right through steps 2 to 6. Keep the worker attributes in mind throughout. New here? Take the tour or open the manual.",
+    hintTpl:"Drag the background to move · Ctrl + scroll or pinch to zoom · Hold Space to drag from anywhere",
+    introEx:"A worked example showing how a team might work through one HAWK Spiral cycle for one work system. It is an illustration, not an empirical finding.",
+    hintEx:"Drag to move · Ctrl + scroll or pinch to zoom",
+    dOrg:"Organisation",
+    dBoundary:"Work system and boundary",
+    dBoundaryPh:"e.g. one assembly line, from order release to packing",
+    dParticipants:"Participants",
+    dDate:"Date",
+    dCycle:"HAWK Spiral cycle no.",
+    snapNoteTpl:"Fill this in once: it is the shared starting point for all technology functions.",
+    snapNoteEx:"The shared baseline for Line A.",
+    filled:"filled",
+    changeLabel:"Description of the technology function",
+    changePh:"Which technology would perform this function, which pain point or need from Step 1 does it address, and what should it make possible for workers?",
+    issueLabel:"Human-system issue",
+    issuePh:"Consider factors such as:\n• Information availability\n• Time pressure\n• Decision authority\n• Competency requirements\n• Coordination dependencies\n• Physical working conditions\n• Access to support\n• Other factors",
+    otherPr:"Other principle",
+    otherPrPh:"Your own principle, if none of the four fits",
+    revTitle:"Review of the framework",
+    revLede:"For participants in a co-design workshop: please share your view of the HAWK Spiral. Your answers are saved with this cycle and included when you export it.",
+    revUseful:"How useful is the toolkit in practice?",
+    revEase:"How easy to use is it?",
+    revComplete:"How complete is the current framework?",
+    revClarity:"How clear was each part?", revLo:"1 = very unclear", revHi:"5 = very clear", revClear:"Clear rating",
+    step:"Step",
+    tbd:"To follow",
+    pSnap:"Snapshot",
+    pFn:"Functions started",
+    pSaved:"Saved",
+    confirmQ:"Clear every entry in the template? Save a file first if you want to keep them.",
+    confirmYes:"Clear entries",
+    confirmNo:"Keep entries",
+    keep:"Entries are kept in this browser on this device; save a file to keep or share them.",
+    gWa:"Worker attributes",
+    cycleLabel:"In this cycle",
+    waTitle:"Worker attributes",
+    waTpl:"Worker attributes shape all six steps. Tick the attributes you considered. For each: is it relevant to this redesign, and if so, how and on what evidence?",
+    waEx:"How worker attributes were considered in the Line A example.",
+    waSafe:"Record considerations for worker groups, not individuals.",
+    waPh:"Notes",
+    waAbout:"Worker attributes are individual-level characteristics that may influence how workers perform, experience and shape their work. They are cross-cutting inputs, not a separate step, and stay distinct from work characteristics (properties of the work itself) and contextual conditions (such as organizational resources, access to training, information availability and decision authority). Opportunity is not a worker attribute: it is a situational condition that redesign can change. Document which attributes were considered, the evidence for their relevance, and how they contributed to the design.",
+    waUse:"Illustrative use",
+    waSafeLong:"Use attributes only for a defined design purpose and at group level. Never use demographic categories to infer capabilities or task suitability, and collect psychological information only proportionately and voluntarily.",
+    dimsCover:"What each work characteristic covers:",
+    domainsCover:"What each domain can include:",
+    example:"Example",
+    tourStart:"Start the tour",
+    tourSkip:"Skip",
+    tourNext:"Next",
+    tourBack:"Back",
+    tourDone:"Finish",
+    tourClose:"Close the tour",
+    of:"of",
+    notOurs:"This file is not a saved HAWK Spiral cycle. Choose a .json file saved from this tool.",
+  },
+  easy:{
+    tabTemplate:"Fill in",
+    tabExample:"Example",
+    easyBtn:"Standard language",
+    btnOpen:"Open file",
+    btnSave:"Save file",
+    btnCsv:"Save as table",
+    btnPrint:"Print",
+    btnClear:"Clear",
+    btnTour:"Tour",
+    btnManual:"Help",
+    appSpiral:"HAWK Spiral",
+    goto:"Go to",
+    gReview:"Your opinion",
+    gContext:"About the example",
+    showGuide:"Show help text",
+    pageView:"Show as page",
+    boardView:"Show as board",
+    fit:"Show all",
+    introTpl:"Fill in one round in six steps. Start with step 1: how is the work done now? Then go to the right, one technology at a time. Think about different workers in every step. New here? Take the tour or open Help.",
+    hintTpl:"Drag the empty background to move. Use Ctrl and scroll, or two fingers, to zoom in and out.",
+    introEx:"This is a made-up example. It shows how a team could fill in one round for one production line.",
+    hintEx:"Drag the empty background to move. Use Ctrl and scroll, or two fingers, to zoom in and out.",
+    dOrg:"Company",
+    dBoundary:"Which part of the work?",
+    dBoundaryPh:"For example: one assembly line",
+    dParticipants:"Who takes part?",
+    dDate:"Date",
+    dCycle:"Round number",
+    snapNoteTpl:"You fill this in once, for all technologies.",
+    snapNoteEx:"How the work on Line A is done now.",
+    filled:"filled in",
+    changeLabel:"Description of the technology",
+    changePh:"Which technology? Which problem or need from step 1 does it help with? What can workers do with it?",
+    issueLabel:"What could go wrong?",
+    issuePh:"Think about:\n• Is the information there?\n• Time pressure\n• Who may decide\n• Skills that are needed\n• Who depends on whom\n• The workplace (noise, light, lifting)\n• Getting help\n• Other things",
+    otherPr:"Other goal",
+    otherPrPh:"Your own goal, if none of the four fits",
+    revTitle:"Your opinion",
+    revLede:"Did you take part in a workshop? Please tell us what you think of the HAWK Spiral. Your answers are saved with this round.",
+    revUseful:"How useful is the toolkit in practice?",
+    revEase:"How easy is it to use?",
+    revComplete:"How complete is the framework now?",
+    revClarity:"How clear was each part?", revLo:"1 = not clear at all", revHi:"5 = very clear", revClear:"Remove answer",
+    step:"Step",
+    tbd:"Still to come",
+    pSnap:"Now",
+    pFn:"Technologies started",
+    pSaved:"Saved",
+    confirmQ:"Remove everything you filled in? Save a file first if you want to keep it.",
+    confirmYes:"Remove everything",
+    confirmNo:"Keep it",
+    keep:"What you fill in stays in this browser on this device. Save a file to keep it or share it.",
+    gWa:"Different workers",
+    cycleLabel:"In this round",
+    waTitle:"Different workers",
+    waTpl:"Workers are different. Think about this in every step. Tick what you looked at. Does it matter here? How do you know?",
+    waEx:"How differences between workers played a role in the Line A example.",
+    waSafe:"Write about groups of workers, not about one person.",
+    waPh:"Notes",
+    waAbout:"Workers are different. The same change can be easy for one person and hard for another. There are three kinds of differences: background (age, gender, where people come from), skills, and motivation and initiative. Think about them in every step. Do not mix them up with the work itself, or with what the company offers, like training or information. Only write down what matters for the work.",
+    waUse:"How to use it",
+    waSafeLong:"Only use this to make the work better and fairer, and only for groups. Never judge what someone can do from their age, gender or background. Only ask about motivation if people want to share.",
+    dimsCover:"What each part is about:",
+    domainsCover:"What you can change:",
+    example:"Example",
+    tourStart:"Start the tour",
+    tourSkip:"Skip",
+    tourNext:"Next",
+    tourBack:"Back",
+    tourDone:"Done",
+    tourClose:"Close the tour",
+    of:"of",
+    notOurs:"This is not a file saved with this tool. Choose a .json file you saved here before.",
+  },
+};
+const t = k => (ui.lang === "easy" && L.easy[k] !== undefined) ? L.easy[k] : L.std[k];
+
+/* Easy-language versions of the content above. Same order and keys; only the text differs */
+const EASY = {
+  STEPS:[
+    {
+      title:"Describe the work now",
+      short:"Work now",
+      about:"First agree which part of the work you look at, together with everyone involved: managers, engineers, technology people, supervisors and workers. Then describe what is difficult and what people need in the tasks, in knowing and thinking, in working with others and in the workplace. Say how you know, and write down what you are not sure about. You fill this in once, for all technologies.",
+    },
+    {
+      title:"Choose what the AI technology does",
+      short:"Technology",
+      about:"Choose technology that can help with the problems and needs from step 1. For each type, write down what it should make possible for workers. This is a chance, not a promise: it depends on how the technology fits into the work and on the workers. You do not have to use all six types.",
+    },
+    {
+      title:"See what changes in the work",
+      short:"Changes",
+      about:"Compare the work now with the new way of working. What could change in the tasks, in knowing and thinking, in working with others and in the workplace? The same change can be easy for one worker and hard for another. These are expectations, not facts yet.",
+    },
+    {
+      title:"Find what could go wrong",
+      short:"Problems",
+      about:"Which problems could come up, and when? Think about: is the information there, is there time pressure, who may decide, which skills are needed, who depends on whom, the workplace, and whether people can get help. Write down what you base this on and what you are not sure about.",
+    },
+    {
+      title:"Choose what to protect",
+      short:"Goals",
+      about:"Choose the goal that fits the problem best. A goal says what you want to reach, not how. You can choose more than one. If none fits, write your own goal.",
+    },
+    {
+      title:"Decide what to change",
+      short:"Actions",
+      about:"Decide what you will change: the tasks, training, working together, the workplace or the technology. Write down who does it and what is needed. Later, check how it went. That becomes the starting point for the next round.",
+    },
+  ],
+  SNAPSHOT_COLS:[
+    { label:"How it works now", prompt:null },
+    { label:"What is difficult", prompt:"What is hard now? How do you know?" },
+    { label:"What people need", prompt:"What do people need to do the work well?" },
+  ],
+  FUNCTIONS:[
+    {
+      name:"Instructions on a screen",
+      def:"The technology shows how to do a task, step by step.",
+      example:"A tablet shows the right steps for each product type. The worker does the work.",
+    },
+    {
+      name:"Showing what is happening",
+      def:"Screens, dashboards and alarms show the status of the work and the machines.",
+      example:"A screen shows machine temperature and progress, and warns when it gets too hot.",
+    },
+    {
+      name:"Advice for decisions",
+      def:"The technology looks at information and gives advice, for example: accept or reject a product.",
+      example:"An AI camera checks a part and advises: accept, repair or reject. An inspector checks the evidence.",
+    },
+    {
+      name:"Passing work on",
+      def:"The technology records when work is done and passes it on to the next person or station.",
+      example:"When an operator says assembly is done, the system updates the order and tells the inspection station.",
+    },
+    {
+      name:"Planning who does what",
+      def:"The technology plans who does a task, in which order and when.",
+      example:"When a machine breaks down, a planning system proposes another machine and a qualified operator.",
+    },
+    {
+      name:"Machines that act",
+      def:"The technology changes settings, moves things or runs machines in the production process.",
+      example:"After approval, a controller sets the new welding current on the machine.",
+    },
+  ],
+  WORK_DIMS:[
+    {
+      label:"Tasks",
+      full:"Tasks",
+      now:"How are the tasks done now?",
+      effect:"What could change in the tasks?",
+      elements:"For example: freedom to choose, variety, feedback from the work",
+    },
+    {
+      label:"Knowing and thinking",
+      full:"Knowing and thinking",
+      now:"What do people need to know and be able to do now?",
+      effect:"What could change in what people need to know?",
+      elements:"For example: how hard the work is, how much information, solving problems, skills",
+    },
+    {
+      label:"Working with others",
+      full:"Working with others",
+      now:"How do people work together now?",
+      effect:"What could change in working together?",
+      elements:"For example: help from others, depending on each other, feedback",
+    },
+    {
+      label:"Workplace and tools",
+      full:"Workplace and tools",
+      now:"What is the workplace like now?",
+      effect:"What could change in the workplace and tools?",
+      elements:"For example: body position, physical effort, noise, equipment",
+    },
+  ],
+  INTERVENTION_DIMS:[
+    { label:"Tasks", prompt:"What could you change in the tasks?", covers:"Who does what, freedom, order of work, what if something goes wrong" },
+    { label:"Knowing and thinking", prompt:"What could you change in knowledge and training?", covers:"Training, practice, explanation" },
+    { label:"Working with others", prompt:"What could you change in working together?", covers:"Who is responsible, talking, working together, help" },
+    { label:"Workplace and tools", prompt:"What could you change in the workplace and tools?", covers:"Workplace, body position, equipment, workload" },
+    { label:"The technology itself", prompt:"How should the technology work?", covers:"Screens, information, alarms, settings, who may do what, recovery" },
+  ],
+  PRINCIPLES:[
+    { name:"People keep meaningful work", def:"Workers can still use their skills and judgement, and they know why their work matters." },
+    {
+      name:"The work fits the people",
+      def:"The work, the screens and the support fit what workers know and can do. Change the work, not only the worker.",
+    },
+    { name:"People stay in control", def:"Workers get the information, time and permission to check advice, say no, ask for help or step in." },
+    {
+      name:"People and technology work well together",
+      def:"Everyone knows who does what, what happens next, and what to do when something goes wrong.",
+    },
+  ],
+  ATTR_DIMS:[
+    {
+      name:"Background",
+      def:"Age, gender, and ethnic or migration background. Use them to check that tasks and learning are open to everyone. Never use them to judge what someone can do.",
+    },
+    { name:"Skills", def:"What workers know and can do, shown in their work. Compare it with what the task really needs." },
+    { name:"Motivation and initiative", def:"What workers want and whether they take initiative. Use it to involve people, not to judge them." },
+  ],
+  ATTRIBUTES:[
+    {
+      label:"Age",
+      def:"Age can matter when you design work for all ages. It does not show what someone can do.",
+      use:"Test the screens and the training with people of different ages, then improve them.",
+    },
+    {
+      label:"Gender",
+      def:"Gender as workers state it. Use it to check fair access to tasks and learning.",
+      use:"Check if tasks or training are shared unfairly between men and women. If so, look for the cause in the work system.",
+    },
+    {
+      label:"Ethnic or migration background",
+      def:"Where people or their families come from. Use it to check that everyone gets the same chances.",
+      use:"Check if people with different backgrounds get the same tasks and training. Look for barriers in the work, not in the person.",
+    },
+    {
+      label:"Skills and knowledge",
+      def:"What workers know and can do, shown in their work.",
+      use:"Compare the tasks the AI proposes with what workers can do and are qualified for. Add training or support where needed.",
+    },
+    {
+      label:"Taking initiative",
+      def:"Wanting to improve the work or take part in changes. It also depends on the chances and support people get.",
+      use:"Ask all workers for their ideas, not only those who speak up most.",
+    },
+    {
+      label:"Motivation",
+      def:"What workers like and want in their work.",
+      use:"Ask, on a voluntary basis, if workers want more freedom, variety or learning.",
+    },
+  ],
+  EXAMPLE_CONTEXT_FIELDS:[{ label:"Who takes part" }, { label:"Which part of the work" }, { label:"Technology now" }, { label:"What individual workers asked for" }],
+  EXAMPLES:[
+    {
+      title:"Assembly line example",
+      subtitle:"Made-up example · Company A, Line A. The company and the numbers are invented.",
+      context:{
+        users:"A production manager makes the decisions. An engineer leads the process. Workers from both shifts explain how the work really goes and what goes wrong. Experts in quality, training, ergonomics, maintenance and technology also help. Taking part is part of the redesign, not only using the new technology.",
+        boundary:"Company A makes three types of control modules for ventilation units. Line A has six operators per shift for assembly, inspection, repair and moving materials, plus a shift leader. The example covers the line from the start of an order to packing. Other lines and buying parts are not included.",
+        technology:"An AI camera advises whether a connector problem it can see needs a closer check. It cannot check if the product works. Inspectors make the final decision, and the electrical tests are always done. The camera advice, the paper instructions and the handover notes are not linked yet.",
+        support:"One operator asks for alarms they can see. Two ask for screens they can adjust. Three ask for guided practice with unclear camera advice. These are needs for access and learning. They are not guessed from age, gender, background or personality. For tasks, the team looks at proven skills and at what workers say they want.",
+      },
+      snapshot:{
+        task:{
+          current:"Paper instructions allow some choices. Inspectors decide if a product is good. The shift leader plans the work in a spreadsheet.",
+          pain:"Instructions and camera advice are separate, so unusual cases are hard to handle.",
+          needs:"The right instructions for each product type, room for choices, and a clear way to put a product on hold.",
+        },
+        knowledge:{
+          current:"Workers must recognise product types and judge connectors. Four operators can inspect and four can repair. Some can do both.",
+          pain:"How to use the camera advice, and what to do when you disagree, is only explained informally.",
+          needs:"Practice with unclear advice, knowing why steps matter, and tasks that fit people's skills.",
+        },
+        social:{
+          current:"Problems and handovers go by talking and paper notes. In 16 of 80 handovers, information was missing.",
+          pain:"Missing notes make it unclear who owns a case and if it is ready.",
+          needs:"Confirmed handovers, a named person responsible, and quality experts on both shifts.",
+        },
+        context:{
+          current:"Operators move labelled trays between stations. A fixed screen shows the camera advice. Machine noise can drown out alarm sounds.",
+          pain:"Alarms and screens do not work for everyone.",
+          needs:"Alarms you can see, screens you can adjust, and clear walking routes.",
+        },
+      },
+      rows:{
+        guidance:{
+          cycle:"Changes in this round. Normal digital support, no AI.",
+          effects:{
+            task:"Fewer choices if the screen fixes every small step.",
+            knowledge:"Less searching in documents, but people still need to know the product types.",
+            social:"Less coaching from colleagues if people mainly look at the screen.",
+            context:"Using a tablet changes how people look and reach.",
+          },
+          issue:"Instructions may hide why a step matters, block good ways of working, or be hard to use during assembly.",
+          interventions:{
+            task:"Keep the allowed choices and a way to put a product on hold for exceptions.",
+            knowledge:"Explain the connector checks. Practise all three product types.",
+            social:"Keep coaching by colleagues. Let people ask to correct instructions.",
+            context:"Use tablet holders that can be adjusted at each station.",
+            tech:"Show only approved versions. Offer clear drawings and extra detail if wanted.",
+          },
+        },
+        monitoring:{
+          cycle:"Changes in this round. Normal digital support, no AI.",
+          effects:{
+            task:"Progress of inspection and repair becomes easier to see.",
+            knowledge:"Less searching for status, but more signals to understand.",
+            social:"Fewer questions to colleagues, because everyone can see the same information.",
+            context:"More screen use and more alerts on screens. This can change how people look at things.",
+          },
+          issue:"Many alerts may interrupt important checks. Alerts that people cannot see, or that are out of date, may hide open work.",
+          interventions:{
+            task:"Keep inspection checks separate from checking the queue at set times.",
+            knowledge:"Practise telling normal messages from alerts that need action.",
+            social:"Give every product on hold a named owner.",
+            context:"Use alerts people can see, and screens they can read from where they work.",
+            tech:"Show times, mark old data, and group routine messages.",
+          },
+        },
+        decision:{
+          cycle:"Changes in this round. This is the only AI part: the camera's advice. The camera itself stays the same.",
+          effects:{
+            task:"The inspector's decision power may become clearer. Without enough evidence and time, it may stay on paper only.",
+            knowledge:"More checking of the advice and of unclear images.",
+            social:"Easier to get help from quality experts.",
+            context:"Checking images changes how people use the screen and buttons.",
+          },
+          issue:"Inspectors may accept the advice without enough evidence or time, while they are still responsible for the product.",
+          interventions:{
+            task:"Inspectors keep the final decision. All required product tests stay.",
+            knowledge:"Practise cases where you disagree, bad images, and the limits of the AI.",
+            social:"Make sure quality experts can be reached on both shifts.",
+            context:"Place the screen so images are easy to check.",
+            tech:"Show the image and the advice separately. Record what people decide and why.",
+          },
+        },
+        workflow:{
+          cycle:"Changes in this round. Normal digital support, no AI.",
+          effects:{
+            task:"It becomes clear when a job is done. Cases are easier to follow.",
+            knowledge:"Workers must understand the shared status and the rules for exceptions.",
+            social:"It becomes clear who sends and who receives.",
+            context:"Scanners are added where trays are handed over.",
+          },
+          issue:"The record may move on while the product does not, or nobody accepts it. Open cases may have no owner.",
+          interventions:{
+            task:"Keep products on hold until the handover is confirmed.",
+            knowledge:"Practise with missing, double and conflicting records.",
+            social:"Name the sender, the receiver and who to call.",
+            context:"Put scanners next to the labelled trays.",
+            tech:"Check the serial number, record the confirmation, and allow corrections that can be traced.",
+          },
+        },
+        scheduling:{
+          cycle:"Stays the same in this round. The shift leader keeps planning by hand.",
+          effects:{
+            task:"No change in who decides on planning.",
+            knowledge:"The same skills are needed as before.",
+            social:"The shift leader still talks to workers. Changes in the repair queue may affect teamwork.",
+            context:"No new workplaces or physical tasks.",
+          },
+          issue:"The repair queue may grow beyond what qualified people can handle. Automatic planning now would add a new, untested risk.",
+          interventions:{
+            task:"The shift leader approves tasks, and workers can review them.",
+            knowledge:"Keep qualifications up to date and keep time for practice.",
+            social:"Check the queues in the normal shift meeting.",
+            context:"Keep the current access and rest breaks.",
+            tech:"Keep automatic planning switched off. Use queue data to plan a later round.",
+          },
+        },
+        actuation:{
+          cycle:"Stays the same in this round. No machines that act on their own.",
+          effects:{
+            task:"People keep doing the physical work.",
+            knowledge:"The same handling and equipment skills are still needed.",
+            social:"Operators and maintenance keep the same responsibilities.",
+            context:"Tray routes and machine conditions stay the same.",
+          },
+          issue:"Automatic routing would bring new physical risks and recovery tasks that this round does not look at.",
+          interventions:{
+            task:"Keep the current equipment and who moves the trays.",
+            knowledge:"Keep handling and recovery skills up to date.",
+            social:"Keep the current agreements with maintenance about restarting.",
+            context:"Check that new devices do not block walking routes.",
+            tech:"Keep the AI separate from the machines. Look at any link in a new round.",
+          },
+        },
+      },
+      attributes:{
+        age:"Not used. Needs are not guessed from age.",
+        gender:"Not used. Needs are not guessed from gender.",
+        background:"Not used. Needs are not guessed from background.",
+        ksa:"Four operators can inspect and four can repair. Some can do both. Tasks follow proven skills and what each task needs.",
+        initiative:"Workers from both shifts are in the design team and explain how the work really goes.",
+        motivation:"The team uses what workers say they want, on a voluntary basis. No personality tests.",
+      },
+    },
+  ],
+};
+/* Built-in tour of the template: each stop highlights a part of the page.
+   target: a CSS selector, "row1" (the first function row) or null (a centred card). */
+const TOUR = [
+  { target:null,
+    std:{ title:"Welcome to the HAWK Spiral toolkit", text:"This toolkit guides a team through one cycle of the HAWK Spiral: from the current work to design directions for AI-enabled technology. This short tour shows where everything is." },
+    easy:{ title:"Welcome", text:"This tool helps a team plan how new AI technology can make work better. This short tour shows you around." } },
+  { target:"#cycle-details",
+    std:{ title:"Start here", text:"Name the organisation, the part of the work you look at (the work system) and who takes part." },
+    easy:{ title:"Start here", text:"Write down the company, the part of the work you look at, and who takes part." } },
+  { target:"#tpl-wa",
+    std:{ title:"Worker attributes", text:"Workers differ. Keep these attributes in mind in every step: tick the ones you considered and note how they shaped the design. Record considerations for worker groups, not individuals." },
+    easy:{ title:"Different workers", text:"Workers are different. Think about this in every step. Tick what you looked at and write down what it changed. Write about groups of workers, not about one person." } },
+  { target:"#tpl-snap",
+    std:{ title:"Step 1: current work snapshot", text:"Describe how the work is done now, what is difficult and what workers need. You fill this in once, as the starting point for all technology functions." },
+    easy:{ title:"Step 1: the work now", text:"Describe how the work is done now, what is hard and what people need. You do this once." } },
+  { target:"row1",
+    std:{ title:"Steps 2 to 6", text:"Each row is one type of technology function. Follow a row from left to right: the function, its effects on the work, possible issues, design principles and intervention directions. Fill in only the rows that matter for your work." },
+    easy:{ title:"Steps 2 to 6", text:"Each row is one kind of technology. Read a row from left to right: what it does, what changes, what could go wrong, what to protect and what to change. Only fill in the rows that matter for you." } },
+  { target:"#tpl-grid .frow .c5",
+    std:{ title:"Design principles", text:"Choose one or more of the four principles. If none fits, describe your own under Other principle." },
+    easy:{ title:"Goals", text:"Choose one or more goals. If none fits, write your own goal." } },
+  { target:"#view-template .switch",
+    std:{ title:"Guidance", text:"Show guidance turns the help questions on and off. The i buttons explain each step." },
+    easy:{ title:"Help text", text:"This switch shows or hides the help questions. The i buttons explain each step." } },
+  { target:"#goto-template",
+    std:{ title:"Moving around", text:"Jump to any part with these buttons. On the board, drag the empty background to move, and zoom with Ctrl + scroll, the zoom buttons or a double-click." },
+    easy:{ title:"Moving around", text:"Use these buttons to jump to a step. Drag the empty background to move. Use Ctrl and scroll, or the + and − buttons, to zoom." } },
+  { target:"#tpl-review",
+    std:{ title:"Review of the framework", text:"Taking part in a workshop? Give your view of the framework here: how clear each part was, how useful it is in practice, how easy it is to use and how complete it is." },
+    easy:{ title:"Your opinion", text:"Did you take part in a workshop? Tell us here what you think." } },
+  { target:"#actions",
+    std:{ title:"Saving your work", text:"Entries stay in this browser only. Export saves a file you can share, or open again later with Import. The manual and the easy-language version are here too." },
+    easy:{ title:"Saving", text:"What you write stays in this browser only. Save file keeps a copy you can share or open again later. Help and the easy language are here too." } },
+  { target:"#tab-examples",
+    std:{ title:"Illustrative example", text:"This tab shows a completed cycle for a fictional assembly line." },
+    easy:{ title:"Example", text:"Here you find a made-up example of a team that filled in one round." } },
+];
+/* One-page manual (Manual button). Written for this tool; plain HTML. */
+const MANUAL = {
+  std:{ title:"How to use the HAWK Spiral toolkit", html:`
+<p>The toolkit guides a team through one cycle of the HAWK Spiral, the six-step framework of the Human-Centric AI Work-System Design Kit (HAWK): from the current work to coordinated design directions for AI-enabled technology. It has two tabs: the <b>six-step design template</b> that you fill in, and an <b>illustrative example</b>.</p>
+<h3 class="dlg-sub">Before you start</h3>
+<ul><li>Agree which work system you look at (for example one production line) and where its boundary lies.</li>
+<li>Bring together the people involved: workers or their representatives, supervisors, managers, engineers and technology specialists.</li>
+<li>Enter these details at the top of the board.</li></ul>
+<h3 class="dlg-sub">The six steps</h3>
+<ol><li><b>Establish current work snapshot.</b> For each type of work characteristic, describe how the work is done now, what is difficult and what workers need. You do this once.</li>
+<li><b>Identify AI-enabled technology functions.</b> For each relevant function: which technology would perform it, which pain point or need it addresses, and what it should make possible for workers. Skip functions that do not apply.</li>
+<li><b>Assess effects on work characteristics.</b> What could change in the task, knowledge, social and work context characteristics?</li>
+<li><b>Diagnose human-system issues.</b> Which difficulties could these changes cause, for whom and under which conditions? What is this based on?</li>
+<li><b>Select work-system design principles.</b> Choose one or more of the four principles, or describe your own.</li>
+<li><b>Specify intervention directions.</b> What could be changed in the tasks, knowledge, social and work context characteristics and the technology design to address the issue?</li></ol>
+<h3 class="dlg-sub">Worker attributes</h3>
+<p>The band at the top runs through all six steps. Tick the attributes you considered and note how they shaped the design. Record considerations for worker groups, not individuals.</p>
+<h3 class="dlg-sub">Review of the framework</h3>
+<p>Workshop participants: give your view of the framework in the box on the right of the template.</p>
+<h3 class="dlg-sub">Tips</h3>
+<ul><li><b>Show guidance</b> turns the help questions on or off; the <b>i</b> buttons explain each step.</li>
+<li>On the board, drag the empty background to move; zoom with Ctrl + scroll, the zoom buttons or a double-click. <b>Page view</b> shows everything as a normal page.</li>
+<li><b>Easy language</b> switches all text to simpler wording.</li>
+<li>Entries stay in this browser only. <b>Export</b> saves a file (open it again with <b>Import</b>); <b>Export CSV</b> gives a table for a spreadsheet.</li></ul>
+<p class="dlg-about">About: ${FRAMEWORK.version}.</p>` },
+  easy:{ title:"How the tool works", html:`
+<p>This tool helps a team plan how new AI technology can make work better. You go through six steps. There are two tabs: <b>Fill in</b>, where you write, and <b>Example</b>, with a made-up example.</p>
+<h3 class="dlg-sub">Before you start</h3>
+<ul><li>Choose which part of the work you look at, for example one production line.</li>
+<li>Invite the people who know the work: workers, supervisors, managers, engineers and technology people.</li>
+<li>Write this down at the top.</li></ul>
+<h3 class="dlg-sub">The six steps</h3>
+<ol><li><b>Describe the work now.</b> How is the work done? What is hard? What do people need? You do this once.</li>
+<li><b>Choose what the AI technology does.</b> Which technology? Which problem does it help with? What can workers do with it? Skip what does not fit.</li>
+<li><b>See what changes in the work.</b> What could change in the tasks, in knowing and thinking, in working with others and in the workplace?</li>
+<li><b>Find what could go wrong.</b> What could go wrong, for whom and when? How do you know?</li>
+<li><b>Choose what to protect.</b> Choose one or more goals, or write your own.</li>
+<li><b>Decide what to change.</b> What could you change in the tasks, the training, working together, the workplace or the technology?</li></ol>
+<h3 class="dlg-sub">Different workers</h3>
+<p>The band at the top is about all six steps. Tick what you looked at and write down what it changed. Write about groups of workers, not about one person.</p>
+<h3 class="dlg-sub">Your opinion</h3>
+<p>Did you take part in a workshop? Tell us what you think in the box on the right.</p>
+<h3 class="dlg-sub">Tips</h3>
+<ul><li><b>Show help text</b> shows or hides the help questions. The <b>i</b> buttons explain each step.</li>
+<li>Drag the empty background to move. Use Ctrl and scroll, or the + and − buttons, to zoom. <b>Show as page</b> shows everything as a normal page.</li>
+<li>What you write stays in this browser only. <b>Save file</b> keeps a copy. <b>Open file</b> opens it again.</li></ul>
+<p class="dlg-about">About: ${FRAMEWORK.version}.</p>` },
+};
+const LANG_SETS = { STEPS, SNAPSHOT_COLS, FUNCTIONS, WORK_DIMS, INTERVENTION_DIMS, PRINCIPLES, ATTR_DIMS, ATTRIBUTES, EXAMPLE_CONTEXT_FIELDS, EXAMPLES };
+const ORIGINAL = JSON.parse(JSON.stringify(LANG_SETS));
+function overlay(target, over){
+  for (const k of Object.keys(over)){
+    const v = over[k];
+    if (v && typeof v === "object" && !Array.isArray(v) && target[k] && typeof target[k] === "object") overlay(target[k], v);
+    else target[k] = Array.isArray(v) ? v.slice() : v;
+  }
+}
+function applyLanguage(){
+  for (const name of Object.keys(LANG_SETS)){
+    const set = LANG_SETS[name], orig = ORIGINAL[name], easy = EASY[name];
+    const keys = Array.isArray(set) ? set.map((_, i) => i) : Object.keys(set);
+    keys.forEach(k => {
+      overlay(set[k], JSON.parse(JSON.stringify(orig[k])));
+      if (ui.lang === "easy" && easy && easy[k]) overlay(set[k], easy[k]);
+    });
+  }
+}
+
+/* =====================================================================
+   STRUCTURE — rendering, autosave, import and export.
+   ===================================================================== */
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const TBD = label => `<span class="tbd">${label || t("tbd")}</span>`;
+
+function blankRow(){
+  return { change:"",   /* step 2: description of the technology function (path kept from earlier versions) */
+    effects:{ task:"", knowledge:"", social:"", context:"" }, issue:"", principles:[], otherPrinciple:"",
+    interventions:{ task:"", knowledge:"", social:"", context:"", tech:"" } };
+}
+function blankState(){
+  const rows = {}; FUNCTIONS.forEach(f => rows[f.id] = blankRow());
+  const attributes = {}; ATTRIBUTES.forEach(a => attributes[a.id] = { considered:false, note:"" });
+  const snapshot = {}; WORK_DIMS.forEach(d => snapshot[d.id] = { current:"", pain:"", needs:"" });
+  const clarity = {}; STEPS.forEach(st => clarity["s" + st.n] = ""); clarity.wa = "";
+  return { meta:{ org:"", boundary:"", participants:"", date:"", cycle:"1" }, snapshot, rows, attributes,
+           review:{ useful:"", ease:"", complete:"",
+                    role:"", clarity, good:"", unclear:"", missing:"", use:"" },   /* role, good, unclear, missing, use: open answers from versions 14 to 17; kept in files, no longer shown */
+           notes:{ changes:"", dependencies:"", nextCycle:"" },   /* closing answers from versions up to 13; no longer shown */
+           savedAt:null };
+}
+/* copy only known keys with the right types, so an old or foreign file cannot break the page */
+function mergeInto(target, src){
+  if (!src || typeof src !== "object") return target;
+  for (const k of Object.keys(target)){
+    if (!(k in src)) continue;
+    const t = target[k], v = src[k];
+    if (Array.isArray(t)) target[k] = Array.isArray(v) ? v.filter(x => PRINCIPLES.some(p => p.id === x)) : t;
+    else if (t && typeof t === "object") mergeInto(t, v);
+    else if (typeof t === "boolean") target[k] = !!v;
+    else if (t === null || typeof t === "string") target[k] = (v === null || v === undefined) ? t : String(v);
+  }
+  return target;
+}
+function getPath(obj, path){ return path.split(".").reduce((o,k) => (o == null ? o : o[k]), obj); }
+function setPath(obj, path, val){
+  const ks = path.split("."); const last = ks.pop();
+  const o = ks.reduce((a,k) => a[k], obj); if (o && last in o) o[last] = val;
+}
+
+/* ---------- storage ---------- */
+let state = blankState();
+let ui = { guide:true, lang:"std", mode:"canvas", view:"template", example:EXAMPLES[0] && EXAMPLES[0].id };
+/* Keep work saved with earlier versions:
+   - early drafts stored one snapshot text per dimension: it becomes the current arrangement;
+   - versions up to 12 had six worker diversity dimensions: age moves to Age (D1), the other notes are
+     kept, labelled, under Knowledge, skills and abilities (C1), so nothing typed is lost. */
+function migrate(d){
+  if (!d || typeof d !== "object") return d;
+  if (d.snapshot) WORK_DIMS.forEach(w => { if (typeof d.snapshot[w.id] === "string") d.snapshot[w.id] = { current:d.snapshot[w.id] }; });
+  if (d.diversity && !d.attributes){
+    const old = d.diversity, a = {};
+    const txt = k => (old[k] && old[k].note || "").trim();
+    const on = k => !!(old[k] && old[k].relevant);
+    a.age = { considered:on("age"), note:txt("age") };
+    const names = { experience:"Work experience", competence:"Competence", abilities:"Functional abilities", access:"Access and communication needs", learning:"Learning needs" };
+    const parts = Object.keys(names).filter(k => txt(k)).map(k => names[k] + ": " + txt(k));
+    a.ksa = { considered:Object.keys(names).some(on), note:parts.join("\n") };
+    d.attributes = a;
+  }
+  return d;
+}
+function loadState(){
+  try { const raw = localStorage.getItem(FRAMEWORK.storageKey); if (raw) state = mergeInto(blankState(), migrate(JSON.parse(raw))); } catch(e){}
+  try { const raw = localStorage.getItem(FRAMEWORK.uiKey); if (raw) Object.assign(ui, JSON.parse(raw)); } catch(e){}
+}
+let saveTimer = null;
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 400); }
+function saveState(){
+  state.savedAt = new Date().toISOString();
+  try { localStorage.setItem(FRAMEWORK.storageKey, JSON.stringify(state)); updateProgress(); }
+  catch(e){ updateProgress("This browser does not keep entries. Save a file to keep your work."); }
+}
+function saveUI(){ try { localStorage.setItem(FRAMEWORK.uiKey, JSON.stringify(ui)); } catch(e){} }
+
+/* ---------- field builders ---------- */
+function field({ path, label, placeholder="", guide, variant="", cls="", hideLabel=false }){
+  const id = "f-" + path.replace(/\./g, "-");
+  const g = guide ? `<p class="guide">${esc(guide)}</p>` : "";
+  return `<div class="fld ${variant} ${cls}">
+    <label class="fl${hideLabel ? " sr" : ""}" for="${id}">${esc(label)}</label>
+    <div class="box">${g}<textarea id="${id}" data-path="${path}" rows="2"${phAttr(placeholder)}>${esc(getPath(state, path))}</textarea></div>
+  </div>`;
+}
+/* help questions sit in the placeholders; they disappear when guidance is switched off */
+const phAttr = ph => ph ? ` data-ph="${esc(ph)}"${ui.guide ? ` placeholder="${esc(ph)}"` : ""}` : "";
+function roField({ label, text, variant="", cls="" }){
+  return `<div class="fld ${variant} ${cls}">
+    <span class="fl">${esc(label)}</span>
+    <div class="box"><div class="ro">${text ? esc(text) : TBD()}</div></div>
+  </div>`;
+}
+function cellLabel(n, extra=""){
+  return `<h3 class="cell-label"><span class="num">${n}</span>${esc(STEPS[n-1].title)}${extra}</h3>`;
+}
+function gridHead(){
+  let h = "";
+  STEPS.filter(s => s.n > 1).forEach(s => {
+    h += `<div class="colhead s${s.n}" data-step="${s.n}" style="grid-column:${s.n - 1}"><span class="num">${s.n}</span><span class="ttl">${esc(s.title)}</span>
+      <button class="info-btn" type="button" data-info="${s.n}" aria-label="${esc(t("step"))} ${s.n}: ${esc(s.title)}">i</button></div>`;
+  });
+  return h;
+}
+
+/* ---------- template ---------- */
+function renderDetails(){
+  const f = (id, label, type="text", cls="", extra="") =>
+    `<div class="inp ${cls}"><label for="m-${id}">${label}</label><input id="m-${id}" type="${type}" data-path="meta.${id}" value="${esc(state.meta[id])}" ${extra}></div>`;
+  $("#cycle-details").innerHTML =
+    f("org", esc(t("dOrg"))) +
+    f("boundary", esc(t("dBoundary")), "text", "wide", phAttr(t("dBoundaryPh"))) +
+    f("participants", esc(t("dParticipants"))) +
+    f("date", esc(t("dDate")), "date") +
+    f("cycle", esc(t("dCycle")), "number", "", 'min="1" step="1" inputmode="numeric"');
+}
+
+function snapHead(idp, note, countId){
+  return `<div class="snap-head"><h2 id="${idp}-snap-h"><span class="num">1</span>${esc(STEPS[0].title)}</h2>
+    <p>${note}</p>${countId ? `<span class="count" id="${countId}"></span>` : ""}
+    <button class="info-btn" type="button" data-info="1" aria-label="${esc(t("step"))} 1: ${esc(STEPS[0].title)}">i</button></div>`;
+}
+function renderSnapshot(){
+  $("#tpl-snap").innerHTML = snapHead("tpl", esc(t("snapNoteTpl")), "snap-count") +
+    `<div class="snapgrid">${WORK_DIMS.map(d => `<div class="snaprow">
+      <div class="dim"><b>${esc(d.full)}</b></div>
+      ${SNAPSHOT_COLS.map(c => field({ path:`snapshot.${d.id}.${c.id}`, label:c.label, placeholder:c.prompt || d.now })).join("")}
+    </div>`).join("")}</div>`;
+}
+/* worker attributes band: three dimensions, each with its attributes */
+const attrName = a => (ui.lang === "easy" ? "" : a.code + ". ") + a.label;
+function waHead(idp, lead){
+  return `<div class="wdd-head"><h2 id="${idp}-wa-h">${esc(t("waTitle"))}</h2>
+      <p>${esc(lead)}</p>
+      <button class="info-btn" type="button" data-info="wa" aria-label="${esc(t("waTitle"))}">i</button></div>
+    <p class="wa-safe">${esc(t("waSafe"))}</p>`;
+}
+function waGroups(card){
+  return `<div class="wa-groups">${ATTR_DIMS.map(D => {
+    const list = ATTRIBUTES.filter(a => a.dim === D.id);
+    return `<div class="wa-group"><div class="wa-gh">${esc(D.name)}${ui.lang === "easy" ? "" : ` <span>(${D.id})</span>`}</div>
+      <div class="wa-cards" style="--n:${list.length}">${list.map(card).join("")}</div></div>`;
+  }).join("")}</div>`;
+}
+function renderTemplate(){
+  renderSnapshot();
+  let h = gridHead();
+  FUNCTIONS.forEach((fn, i) => {
+    const row = state.rows[fn.id];
+    h += `<div class="frow" data-fn="${fn.id}" style="--r:${i+2}">
+      <div class="cell s2 c2">
+        <div class="fn-head"><span class="fn-no" aria-label="Function ${i+1}">${i+1}</span><span class="fn-name">${esc(fn.name)}</span></div>
+        <div class="dots" data-dots="${fn.id}"></div>
+        ${cellLabel(2)}
+        ${field({ path:`rows.${fn.id}.change`, label:t("changeLabel"), placeholder:t("changePh"), guide:fn.def, hideLabel:true })}
+      </div>
+      <div class="cell s3 c3">
+        ${cellLabel(3)}
+        <div class="quad">${WORK_DIMS.map(d => field({ path:`rows.${fn.id}.effects.${d.id}`, label:d.label, placeholder:d.effect })).join("")}</div>
+      </div>
+      <div class="cell s4 c4">
+        ${cellLabel(4)}
+        ${field({ path:`rows.${fn.id}.issue`, label:t("issueLabel"), placeholder:t("issuePh") })}
+      </div>
+      <div class="cell s5 c5">
+        ${cellLabel(5)}
+        <div class="chips" role="group" aria-label="Design principles for ${esc(fn.name)}">${PRINCIPLES.map(p => {
+          const on = row.principles.includes(p.id);
+          return `<button type="button" class="chip${on?" on":""}" data-fn="${fn.id}" data-pr="${p.id}" aria-pressed="${on}" title="${esc(p.def)}"><b>${p.id}</b><span>${esc(p.name)}</span></button>`;
+        }).join("")}</div>
+        ${field({ path:`rows.${fn.id}.otherPrinciple`, label:t("otherPr"), placeholder:t("otherPrPh"), cls:"other-pr" })}
+      </div>
+      <div class="cell s6 c6">
+        ${cellLabel(6)}
+        <div class="quad">${INTERVENTION_DIMS.map(d => field({ path:`rows.${fn.id}.interventions.${d.id}`, label:d.label, placeholder:d.prompt,
+          cls: d.id==="tech" ? "span2" : "" })).join("")}</div>
+      </div>
+    </div>`;
+  });
+  $("#tpl-grid").innerHTML = h;
+
+  $("#tpl-wa").innerHTML = waHead("tpl", t("waTpl")) + waGroups(a => `<div class="wdd-card">
+      <div class="fld">
+        <span class="fl"><label class="wdd-check" for="f-attributes-${a.id}-considered"><input type="checkbox" id="f-attributes-${a.id}-considered" data-path="attributes.${a.id}.considered"${state.attributes[a.id].considered?" checked":""}>${esc(attrName(a))}</label></span>
+        <div class="box">
+          <label class="sr" for="f-attributes-${a.id}-note">${esc(a.label)} notes</label>
+          <textarea id="f-attributes-${a.id}-note" data-path="attributes.${a.id}.note" rows="2"${phAttr(t("waPh"))}>${esc(state.attributes[a.id].note)}</textarea></div>
+      </div></div>`);
+
+  renderReview();
+  updateProgress(); autosizeAll();
+}
+
+/* ---------- review of the framework (feedback from co-design workshop participants) ---------- */
+function reviewParts(){ return [...STEPS.map(st => ({ id:"s" + st.n, n:st.n, label:st.title })), { id:"wa", n:0, label:t("waTitle") }]; }
+function renderReview(){
+  const R = state.review, five = [1,2,3,4,5];
+  const rows = reviewParts().map(pt =>
+    `<span class="rl">${pt.n ? `<span class="gn" style="border-color:var(--s${pt.n}-b);background:var(--s${pt.n})">${pt.n}</span>` : `<span class="gn wa"></span>`}${esc(pt.label)}</span>` +
+    five.map(v => `<label class="r"><input type="radio" name="rv-${pt.id}" value="${v}" data-path="review.clarity.${pt.id}"${R.clarity[pt.id] === String(v) ? " checked" : ""} aria-label="${esc(pt.label)}: ${v}"><span>${v}</span></label>`).join("") +
+    `<button class="rc" type="button" data-rclear="${pt.id}" title="${esc(t("revClear"))}" aria-label="${esc(t("revClear"))}: ${esc(pt.label)}">×</button>`).join("");
+  $("#tpl-review").innerHTML = `<div><h2 id="tpl-rev-h">${esc(t("revTitle"))}</h2><p class="lede">${esc(t("revLede"))}</p></div>
+    <div><p class="rev-q">${esc(t("revClarity"))}</p>
+      <div class="rate" role="group" aria-label="${esc(t("revClarity"))}"><span></span>${five.map(v => `<span class="rh">${v}</span>`).join("")}<span></span>${rows}</div>
+      <p class="rate-scale">${esc(t("revLo"))} · ${esc(t("revHi"))}</p></div>
+    <div class="sum-fields">` +
+    field({ path:"review.useful", label:t("revUseful") }) +
+    field({ path:"review.ease", label:t("revEase") }) +
+    field({ path:"review.complete", label:t("revComplete") }) + `</div>`;
+}
+
+function rowDone(row){
+  const any = o => Object.values(o).some(v => String(v).trim());
+  return [ !!row.change.trim(), any(row.effects), !!row.issue.trim(), row.principles.length > 0 || !!row.otherPrinciple.trim(), any(row.interventions) ];
+}
+let progressNote = "";
+function updateProgress(note){
+  if (note !== undefined) progressNote = note;
+  let started = 0;
+  FUNCTIONS.forEach(fn => {
+    const d = rowDone(state.rows[fn.id]);
+    if (d.some(Boolean)) started++;
+    const el = $(`[data-dots="${fn.id}"]`);
+    if (el) el.innerHTML = d.map((on, i) => `<span class="d ${on?"on":""}" title="${esc(t("step"))} ${i+2}${on?" ✓":""}"></span>`).join("") + `<span class="sr">Steps 2 to 6: ${d.filter(Boolean).length} of 5 started</span>`;
+  });
+  const total = WORK_DIMS.length * SNAPSHOT_COLS.length;
+  const snap = WORK_DIMS.reduce((n, d) => n + SNAPSHOT_COLS.filter(c => state.snapshot[d.id][c.id].trim()).length, 0);
+  const sc = $("#snap-count"); if (sc) sc.textContent = `${snap}/${total} ${t("filled")}`;
+  let txt = `${t("pSnap")} ${snap}/${total} · ${t("pFn")} ${started}/${FUNCTIONS.length}`;
+  if (progressNote) txt += " · " + progressNote;
+  else if (state.savedAt) txt += ` · ${t("pSaved")} ` + new Date(state.savedAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+  $("#progress").textContent = txt;
+}
+
+/* ---------- examples ---------- */
+function renderExamples(){
+  const ex = EXAMPLES.find(e => e.id === ui.example) || EXAMPLES[0];
+  if (!ex){ $("#ex-head").innerHTML = `<div>${TBD("No examples yet")}</div>`; return; }
+  $("#ex-pick").innerHTML = EXAMPLES.length > 1 ? EXAMPLES.map(e =>
+    `<button type="button" data-ex="${e.id}" aria-pressed="${e.id===ex.id}">${esc(e.title)}</button>`).join("") : "";
+
+  $("#ex-head").innerHTML = `<div><h2>${esc(ex.title)}</h2><p class="sub">${esc(ex.subtitle)}</p></div>
+    <div class="ex-ctx">${EXAMPLE_CONTEXT_FIELDS.map(f => roField({ label:f.label, text:ex.context[f.id], variant:"" })).join("")}</div>`;
+  $("#ex-snap").innerHTML = snapHead("ex", esc(t("snapNoteEx"))) +
+    `<div class="snapgrid">${WORK_DIMS.map(d => `<div class="snaprow">
+      <div class="dim"><b>${esc(d.full)}</b></div>
+      ${SNAPSHOT_COLS.map(c => roField({ label:c.label, text:(ex.snapshot[d.id] || {})[c.id], variant:"" })).join("")}
+    </div>`).join("")}</div>`;
+
+  let h = gridHead();
+  FUNCTIONS.forEach((fn, i) => {
+    const r = Object.assign(exampleRow(), ex.rows[fn.id] || {});
+    const chips = r.principles.length
+      ? PRINCIPLES.filter(p => r.principles.includes(p.id)).map(p => `<span class="chip on static" title="${esc(p.def)}"><b>${p.id}</b><span>${esc(p.name)}</span></span>`).join("")
+      : TBD();
+    h += `<div class="frow" style="--r:${i+2}">
+      <div class="cell s2 c2">
+        <div class="fn-head"><span class="fn-no" aria-label="Function ${i+1}">${i+1}</span><span class="fn-name">${esc(fn.name)}</span></div>
+        ${cellLabel(2)}
+        ${roField({ label:t("cycleLabel"), text:r.cycle })}
+      </div>
+      <div class="cell s3 c3">${cellLabel(3)}<div class="quad">${WORK_DIMS.map(d => roField({ label:d.label, text:r.effects[d.id] })).join("")}</div></div>
+      <div class="cell s4 c4">${cellLabel(4)}${roField({ label:t("issueLabel"), text:r.issue })}</div>
+      <div class="cell s5 c5">${cellLabel(5)}<div class="chips">${chips}</div></div>
+      <div class="cell s6 c6">${cellLabel(6)}<div class="quad">${INTERVENTION_DIMS.map(d => roField({ label:d.label, text:r.interventions[d.id], cls: d.id==="tech"?"span2":"" })).join("")}</div></div>
+    </div>`;
+  });
+  $("#ex-grid").innerHTML = h;
+
+  $("#ex-wa").innerHTML = waHead("ex", t("waEx")) +
+    waGroups(a => `<div class="wdd-card">${roField({ label:attrName(a), text:(ex.attributes || {})[a.id] })}</div>`);
+}
+
+/* ---------- info dialog ---------- */
+function openInfo(key){
+  let title, body;
+  if (key === "wa"){
+    title = t("waTitle");
+    body = `<p>${esc(t("waAbout"))}</p><p><b>${esc(t("waSafeLong"))}</b></p>` + ATTR_DIMS.map(D =>
+      `<h3 class="dlg-sub">${esc(D.name)}</h3><p>${esc(D.def)}</p><dl>${ATTRIBUTES.filter(a => a.dim === D.id).map(a =>
+        `<dt>${esc(attrName(a))}</dt><dd>${esc(a.def)} <i>${esc(t("waUse"))}:</i> ${esc(a.use)}</dd>`).join("")}</dl>`).join("");
+  } else {
+    const s = STEPS[+key - 1];
+    title = `${t("step")} ${s.n}. ${s.title}`;
+    body = `<p>${esc(s.about)}</p>`;
+    if (s.n === 1 || s.n === 3) body += `<p><b>${esc(t("dimsCover"))}</b></p><dl>${WORK_DIMS.map(d => `<dt>${esc(d.full)}</dt><dd>${esc(d.elements)}</dd>`).join("")}</dl>`;
+    if (s.n === 2) body += `<dl>${FUNCTIONS.map((f,i) => `<dt>${i+1}. ${esc(f.name)}</dt><dd>${esc(f.def)} <i>${esc(t("example"))}:</i> ${esc(f.example)}</dd>`).join("")}</dl>`;
+    if (s.n === 5) body += `<dl>${PRINCIPLES.map(p => `<dt>${p.id}. ${esc(p.name)}</dt><dd>${esc(p.def)}</dd>`).join("")}</dl>`;
+    if (s.n === 6) body += `<p><b>${esc(t("domainsCover"))}</b></p><dl>${INTERVENTION_DIMS.map(d => `<dt>${esc(d.label)}</dt><dd>${esc(d.covers)}</dd>`).join("")}</dl>`;
+  }
+  showDialog(title, body, false);
+}
+function openManual(){
+  const m = MANUAL[ui.lang] || MANUAL.std;
+  showDialog(m.title, m.html + `<div class="dlg-foot"><button class="mini go" type="button" data-tour-start>${esc(t("tourStart"))}</button></div>`, true);
+}
+function showDialog(title, body, wide){
+  $("#info-title").textContent = title;
+  $("#info-body").innerHTML = body;
+  const dlg = $("#info");
+  dlg.classList.toggle("wide", !!wide);
+  if (typeof dlg.showModal === "function"){ try { dlg.showModal(); } catch(e){ dlg.setAttribute("open",""); } }
+  else dlg.setAttribute("open","");
+}
+function closeInfo(){ const d = $("#info"); if (d.close) d.close(); else d.removeAttribute("open"); }
+
+/* ---------- language ---------- */
+function renderGoto(){
+  const stepBtns = p => STEPS.map(s => `<button class="gbtn g-s${s.n}" type="button" data-goto="${p}-s${s.n}" title="${esc(t("step"))} ${s.n}: ${esc(s.title)}"><span class="gn">${s.n}</span>${esc(s.short)}</button>`).join("");
+  const wa = p => `<button class="gbtn g-wa" type="button" data-goto="${p}-wa">${esc(t("gWa"))}</button>`;
+  $("#goto-template").innerHTML = `<span class="lbl">${esc(t("goto"))}</span>` + wa("tpl") + stepBtns("tpl") +
+    `<button class="gbtn" type="button" data-goto="tpl-review">${esc(t("gReview"))}</button>`;
+  $("#goto-examples").innerHTML = `<span class="lbl">${esc(t("goto"))}</span><button class="gbtn" type="button" data-goto="ex-context">${esc(t("gContext"))}</button>` + wa("ex") + stepBtns("ex");
+}
+function applyStatic(){
+  $$("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  renderGoto();
+  const easy = ui.lang === "easy";
+  document.body.classList.toggle("easy", easy);
+  document.documentElement.lang = "en";
+  $("#btn-easy").setAttribute("aria-pressed", String(easy));
+  $$("[data-mode]").forEach(b => { b.textContent = canvasWanted() ? t("pageView") : t("boardView"); });
+}
+function setLanguage(lang){
+  ui.lang = lang; saveUI();
+  applyLanguage(); applyStatic();
+  renderDetails(); renderTemplate(); renderExamples();
+  autosizeAll();
+}
+
+/* ---------- textarea sizing (CSS field-sizing where supported) ---------- */
+const nativeSizing = typeof CSS !== "undefined" && CSS.supports && CSS.supports("field-sizing", "content");
+function autosize(el){ if (nativeSizing) return; el.style.height = "auto"; el.style.height = Math.max(52, el.scrollHeight + 2) + "px"; }
+function autosizeAll(){ if (nativeSizing) return; requestAnimationFrame(() => $$("textarea").forEach(el => { if (el.offsetParent) autosize(el); })); }
+
+/* ---------- views ---------- */
+function showView(v, push){
+  if (v !== "template" && v !== "examples") v = "template";
+  ui.view = v; saveUI();
+  $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === v)));
+  $("#view-template").hidden = v !== "template";
+  $("#view-examples").hidden = v !== "examples";
+  if (push){ try { history.replaceState(null, "", "#" + v); } catch(e){} }
+  autosizeAll();
+  if (boards[v]) layoutBoards();
+}
+
+/* ---------- board (canvas) view ---------- */
+const CANVAS_MIN = 760;          // narrower screens always get the page view
+const Z_MIN = 0.15, Z_MAX = 2;
+const boards = {};
+let printing = false, printSaved = null;
+function canvasWanted(){ return !printing && ui.mode !== "page" && innerWidth >= CANVAS_MIN; }
+/* printing: the board is wider than any sheet, so print the page layout and return to the same board position afterwards */
+addEventListener("beforeprint", () => {
+  if (printing) return;
+  printSaved = Object.fromEntries(Object.entries(boards).map(([k, B]) => [k, { s:B.s, x:B.x, y:B.y, on:B.panel.classList.contains("is-canvas") }]));
+  printing = true; layoutBoards();
+  if (!nativeSizing) $$("textarea").forEach(el => { if (el.offsetParent) autosize(el); });
+});
+addEventListener("afterprint", () => {
+  if (!printing) return;
+  printing = false; layoutBoards();
+  requestAnimationFrame(() => Object.entries(printSaved || {}).forEach(([k, v]) => {
+    const B = boards[k]; if (v.on && B.panel.classList.contains("is-canvas")){ B.s = v.s; B.x = v.x; B.y = v.y; B.apply(); }
+  }));
+});
+function makeBoard(view){
+  const vp = $("#vp-" + view), bd = $("#board-" + view), panel = $("#view-" + view);
+  const B = { view, vp, bd, panel, s:1, x:0, y:0, ready:false };
+  const apply = () => {
+    bd.style.transform = `translate(${B.x}px, ${B.y}px) scale(${B.s})`;
+    $$("[data-zpct]", panel).forEach(el => el.textContent = Math.round(B.s * 100) + "%");
+  };
+  B.apply = apply;
+  B.zoomAt = (px, py, ns) => {
+    ns = Math.min(Z_MAX, Math.max(Z_MIN, ns));
+    B.x = px - (px - B.x) * (ns / B.s); B.y = py - (py - B.y) * (ns / B.s); B.s = ns; apply();
+  };
+  B.rectOf = el => {
+    const r = el.getBoundingClientRect(), b = bd.getBoundingClientRect();
+    return { x:(r.left - b.left) / B.s, y:(r.top - b.top) / B.s, w:r.width / B.s, h:r.height / B.s };
+  };
+  /* show a board region: fit its width; fit its height too when it is short enough */
+  B.show = (rect, animate, fitBoth) => {
+    const W = vp.clientWidth, H = vp.clientHeight, pad = 40;
+    let ns = (W - pad * 2) / rect.w;
+    if (fitBoth || rect.h * ns <= H - pad * 2) ns = Math.min(ns, (H - pad * 2) / rect.h);
+    ns = Math.min(Z_MAX, Math.max(Z_MIN, Math.min(ns, 1)));
+    B.s = ns;
+    B.x = W / 2 - (rect.x + rect.w / 2) * ns;
+    B.y = fitBoth ? H / 2 - (rect.y + rect.h / 2) * ns : pad - rect.y * ns;
+    if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+      bd.classList.add("anim"); clearTimeout(B._t); B._t = setTimeout(() => bd.classList.remove("anim"), 400);
+    }
+    apply();
+  };
+  B.fit = animate => B.show({ x:0, y:0, w:bd.offsetWidth, h:bd.offsetHeight }, animate, true);
+
+  /* drag to pan, two fingers to pinch */
+  const pts = new Map(); let pinch = null, spaceDown = false;
+  const interactive = t => t.closest("textarea,input,select,button,label,a,summary,.chip,dialog");
+  vp.addEventListener("pointerdown", e => {
+    if (!panel.classList.contains("is-canvas")) return;
+    const any = e.button === 1 || spaceDown || e.pointerType === "touch";
+    if (e.button > 1 || (!any && interactive(e.target))) return;
+    if (e.pointerType === "touch" && interactive(e.target) && pts.size === 0) return;
+    pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    try { vp.setPointerCapture(e.pointerId); } catch(_){}
+    vp.classList.add("panning"); bd.classList.remove("anim");
+    if (pts.size === 2){
+      const [a, b] = [...pts.values()];
+      pinch = { d:Math.hypot(a.x - b.x, a.y - b.y), s:B.s };
+    }
+    e.preventDefault();
+  });
+  vp.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId), cur = { x:e.clientX, y:e.clientY };
+    pts.set(e.pointerId, cur);
+    if (pts.size === 1){ B.x += cur.x - prev.x; B.y += cur.y - prev.y; apply(); }
+    else if (pts.size === 2 && pinch){
+      const [a, b] = [...pts.values()], r = vp.getBoundingClientRect();
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      B.x += (cur.x - prev.x) / 2; B.y += (cur.y - prev.y) / 2;
+      B.zoomAt(mx, my, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+    }
+  });
+  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) vp.classList.remove("panning"); };
+  vp.addEventListener("pointerup", end); vp.addEventListener("pointercancel", end);
+  /* double-click the background to zoom in one step (Shift + double-click zooms out) */
+  vp.addEventListener("dblclick", e => {
+    if (!panel.classList.contains("is-canvas") || interactive(e.target)) return;
+    e.preventDefault();
+    const r = vp.getBoundingClientRect();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches){ bd.classList.add("anim"); clearTimeout(B._t); B._t = setTimeout(() => bd.classList.remove("anim"), 400); }
+    B.zoomAt(e.clientX - r.left, e.clientY - r.top, B.s * (e.shiftKey ? 1 / 1.5 : 1.5));
+  });
+  /* plain scroll pans, Ctrl/Cmd + scroll (and trackpad pinch) zooms at the pointer */
+  vp.addEventListener("wheel", e => {
+    if (!panel.classList.contains("is-canvas")) return;
+    e.preventDefault(); bd.classList.remove("anim");
+    const r = vp.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) B.zoomAt(e.clientX - r.left, e.clientY - r.top, B.s * Math.exp(-e.deltaY * 0.0025));
+    else { B.x -= e.deltaX; B.y -= e.deltaY; apply(); }
+  }, { passive:false });
+  /* Safari trackpad pinch */
+  let g0 = 1;
+  vp.addEventListener("gesturestart", e => { e.preventDefault(); g0 = B.s; });
+  vp.addEventListener("gesturechange", e => { e.preventDefault(); const r = vp.getBoundingClientRect(); B.zoomAt(e.clientX - r.left, e.clientY - r.top, g0 * e.scale); });
+  /* when the browser scrolls the viewport to show a focused field, turn that into a pan */
+  vp.addEventListener("scroll", () => {
+    if (!vp.scrollTop && !vp.scrollLeft) return;
+    B.x -= vp.scrollLeft; B.y -= vp.scrollTop; vp.scrollTop = 0; vp.scrollLeft = 0; apply();
+  });
+  document.addEventListener("keydown", e => { if (e.code === "Space" && !e.target.closest("textarea,input,select,button")) { spaceDown = true; if (panel.classList.contains("is-canvas") && !panel.hidden) e.preventDefault(); } });
+  document.addEventListener("keyup", e => { if (e.code === "Space") spaceDown = false; });
+  return B;
+}
+function sizeViewport(B){
+  if (!B.panel.classList.contains("is-canvas")){ B.vp.style.height = ""; return; }
+  const top = B.vp.getBoundingClientRect().top + (window.scrollY || 0);
+  B.vp.style.height = Math.max(320, innerHeight - top) + "px";
+}
+function layoutBoards(firstTime){
+  const on = canvasWanted();
+  Object.values(boards).forEach(B => {
+    const was = B.panel.classList.contains("is-canvas");
+    B.panel.classList.toggle("is-canvas", on);
+    $$("[data-mode]", B.panel).forEach(b => { b.hidden = innerWidth < CANVAS_MIN; b.textContent = on ? t("pageView") : t("boardView"); b.setAttribute("aria-pressed", String(on)); });
+    if (!on){ B.bd.style.transform = ""; B.vp.style.height = ""; return; }
+    sizeViewport(B);
+    if (B.panel.hidden) return;
+    if (!B.ready || !was){ autosizeAll(); requestAnimationFrame(() => { goTo(B.view === "template" ? "tpl-start" : "ex-start", false); B.ready = true; }); }
+  });
+}
+function regionFor(key){
+  const view = key.startsWith("tpl") ? "template" : "examples", B = boards[view], p = view === "template" ? "tpl" : "ex";
+  const grid = $("#" + p + "-grid");
+  const part = key.split("-")[1];
+  if (part === "s1") return { B, r:B.rectOf($("#" + p + "-snap")) };
+  if (/^s[2-6]$/.test(part)){
+    const head = B.rectOf($(`.colhead[data-step="${part.slice(1)}"]`, grid)), g = B.rectOf(grid);
+    return { B, r:{ x:head.x, y:head.y, w:head.w, h:g.y + g.h - head.y } };
+  }
+  if (part === "context") return { B, r:B.rectOf($("#ex-head")) };
+  if (part === "start"){   /* top left: details, the start of the band and step 1 */
+    const snap = B.rectOf($("#" + p + "-snap"));
+    return { B, r:{ x:0, y:0, w:snap.x + snap.w + 48, h:snap.y + snap.h } };
+  }
+  if (part === "wa") return { B, r:B.rectOf($("#" + p + "-wa")) };
+  if (part === "review") return { B, r:B.rectOf($("#tpl-review")) };
+  return { B, r:{ x:0, y:0, w:B.bd.offsetWidth, h:B.bd.offsetHeight } };
+}
+function goTo(key, animate=true){
+  const { B, r } = regionFor(key);
+  const part = key.split("-")[1], p = key.split("-")[0];
+  if (B.panel.classList.contains("is-canvas")){ B.show(r, animate, part === "wa"); return; }
+  let target = { s1:`#${p}-snap`, context:"#ex-head", start:`#board-${B.view} .btop`, wa:`#${p}-wa`, review:"#tpl-review" }[part] || `#${p}-grid`;
+  /* page view on a narrow screen stacks each row, so go to the step's first cell rather than the grid top */
+  const head = /^s[2-6]$/.test(part) && $(`#${p}-grid .colhead[data-step="${part.slice(1)}"]`);
+  if (head && !head.offsetHeight) target = `#${p}-grid .frow .c${part.slice(1)}`;
+  const el = $(target); if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+/* ---------- files ---------- */
+const framed = !!(window.claude && typeof window.claude.use === "function");
+let saveMode = framed ? "pending" : "blob", downloads = null;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600);
+}
+function setFileButtons(){
+  const can = saveMode === "blob" || saveMode === "claude";
+  $("#btn-save").hidden = !can; $("#btn-csv").hidden = !can;
+  $("#btn-print").hidden = framed;   // the claude.ai viewer cannot open a print dialog
+}
+async function initDownloads(){
+  setFileButtons();
+  if (!framed) return;
+  try { downloads = await window.claude.use("downloads"); saveMode = downloads ? "claude" : "none"; }
+  catch(e){ saveMode = "none"; }
+  setFileButtons();
+}
+async function offerFile(filename, data, mime){
+  if (saveMode === "claude" && downloads){
+    try { await downloads.save({ filename, data }); toast("Saved " + filename); }
+    catch(err){ toast(err && err.code === "declined" ? "Save cancelled" : "This view cannot save files"); }
+    return;
+  }
+  if (saveMode === "blob"){
+    const url = URL.createObjectURL(new Blob([data], { type:mime }));
+    const a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 800);
+    toast("Downloaded " + filename);
+  }
+}
+function fileStem(){
+  const org = (state.meta.org || "work-system").trim().replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "work-system";
+  const d = (state.meta.date || new Date().toISOString().slice(0,10));
+  return `HAWK-Spiral_${org}_cycle-${state.meta.cycle || 1}_${d}`;
+}
+function exportJSON(){
+  const payload = { app:"hai-spiral-wdc", version:3, framework:FRAMEWORK.short, toolVersion:FRAMEWORK.version, exportedAt:new Date().toISOString(), ...state };
+  offerFile(fileStem() + ".json", JSON.stringify(payload, null, 2), "application/json");
+}
+function exportCSV(){
+  const prevLang = ui.lang; if (prevLang === "easy"){ ui.lang = "std"; applyLanguage(); }   // research labels in the file
+  const rows = [["section","function","step","field","value"]];
+  const add = (...r) => rows.push(r.map(v => String(v ?? "")));
+  add("cycle details","","","Organisation",state.meta.org);
+  add("cycle details","","","Work system and boundary",state.meta.boundary);
+  add("cycle details","","","Participants",state.meta.participants);
+  add("cycle details","","","Date",state.meta.date);
+  add("cycle details","","",L.std.dCycle,state.meta.cycle);
+  WORK_DIMS.forEach(d => SNAPSHOT_COLS.forEach(c => add("template","","1 " + STEPS[0].title, d.full + " · " + c.label, state.snapshot[d.id][c.id])));
+  FUNCTIONS.forEach(fn => {
+    const r = state.rows[fn.id];
+    add("template", fn.name, "2 " + STEPS[1].title, L.std.changeLabel, r.change);
+    WORK_DIMS.forEach(d => add("template", fn.name, "3 " + STEPS[2].title, d.label, r.effects[d.id]));
+    add("template", fn.name, "4 " + STEPS[3].title, L.std.issueLabel, r.issue);
+    add("template", fn.name, "5 " + STEPS[4].title, "Principles", r.principles.map(id => id + " " + PRINCIPLES.find(p => p.id === id).name).join("; "));
+    add("template", fn.name, "5 " + STEPS[4].title, L.std.otherPr, r.otherPrinciple);
+    INTERVENTION_DIMS.forEach(d => add("template", fn.name, "6 " + STEPS[5].title, d.label, r.interventions[d.id]));
+  });
+  ATTRIBUTES.forEach(a => {
+    const D = ATTR_DIMS.find(x => x.id === a.dim);
+    add("worker attributes", "", D.name, a.code + ". " + a.label + " (considered)", state.attributes[a.id].considered ? "yes" : "no");
+    add("worker attributes", "", D.name, a.code + ". " + a.label + " (notes)", state.attributes[a.id].note);
+  });
+  const R = state.review, rv = "review of the framework";
+  reviewParts().forEach(pt => add(rv,"","",`${L.std.revClarity} ${pt.n ? pt.n + " " : ""}${pt.label} (1-5)`, R.clarity[pt.id]));
+  add(rv,"","",L.std.revUseful,R.useful);
+  add(rv,"","",L.std.revEase,R.ease);
+  add(rv,"","",L.std.revComplete,R.complete);
+  const N = state.notes;   /* closing answers typed in versions up to 13, only when present */
+  if ((N.changes + N.dependencies + N.nextCycle).trim()){
+    add("closing (up to version 13)","","","What changes in this cycle?",N.changes);
+    add("closing (up to version 13)","","","What connects the rows?",N.dependencies);
+    add("closing (up to version 13)","","","Review and next cycle",N.nextCycle);
+  }
+  const csv = "﻿" + rows.map(r => r.map(v => /[",\n\r;]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v).join(",")).join("\r\n");
+  if (prevLang === "easy"){ ui.lang = prevLang; applyLanguage(); }
+  offerFile(fileStem() + ".csv", csv, "text/csv");
+}
+function importFile(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      if (!data || data.app !== "hai-spiral-wdc") throw new Error("not ours");
+      state = mergeInto(blankState(), migrate(data));
+      renderDetails(); renderTemplate(); saveState(); showView("template", true);
+      toast("Opened " + file.name);
+    } catch(e){ toast(t("notOurs")); }
+  };
+  rd.onerror = () => toast("The file could not be read. Try again.");
+  rd.readAsText(file);
+}
+
+/* ---------- tour ---------- */
+let tourI = -1, tourTimer = null;
+const tourList = () => TOUR;
+function tourEls(target){
+  if (!target) return [];
+  if (target === "row1"){ const r = $("#tpl-grid .frow"); return r ? $$(".cell", r) : []; }
+  const el = $(target); return el ? [el] : [];
+}
+function unionRect(rs){
+  const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+  return { x, y, w:Math.max(...rs.map(r => r.x + r.w)) - x, h:Math.max(...rs.map(r => r.y + r.h)) - y };
+}
+const clientRect = el => { const r = el.getBoundingClientRect(); return { x:r.left, y:r.top, w:r.width, h:r.height }; };
+function startTour(){
+  closeInfo();
+  if (ui.view !== "template") showView("template", true);
+  tourI = 0; $("#tour").hidden = false; tourStep();
+}
+function endTour(){
+  tourI = -1; clearTimeout(tourTimer); $("#tour").hidden = true;
+  ui.tourSeen = true;
+  saveUI();
+}
+function tourGo(d){ const n = tourI + d; if (n < 0) return; if (n >= tourList().length){ endTour(); return; } tourI = n; tourStep(); }
+function tourStep(){
+  const list = tourList(), st = list[tourI], tx = st[ui.lang] || st.std, last = tourI === list.length - 1;
+  $("#tour-card").innerHTML = `<button class="x" type="button" data-tour="close" aria-label="${esc(t("tourClose"))}">×</button>
+    <h2 id="tour-title">${esc(tx.title)}</h2><p>${esc(tx.text)}</p>
+    <div class="tour-foot"><span class="cnt">${tourI + 1} ${esc(t("of"))} ${list.length}</span>
+      ${tourI === 0 ? `<button class="mini" type="button" data-tour="close">${esc(t("tourSkip"))}</button>` : `<button class="mini" type="button" data-tour="back">${esc(t("tourBack"))}</button>`}
+      <button class="mini go" type="button" data-tour="${last ? "close" : "next"}">${esc(tourI === 0 ? t("tourStart") : last ? t("tourDone") : t("tourNext"))}</button></div>`;
+  const els = tourEls(st.target), spot = $("#tour-spot");
+  clearTimeout(tourTimer);
+  if (!els.length){ spot.className = "tour-spot none"; spot.removeAttribute("style"); placeCard(null); }
+  else {
+    spot.className = "tour-spot";
+    const B = boards.template, inBoard = !!els[0].closest(".board"), inPage = inBoard;
+    if (inBoard && B && B.panel.classList.contains("is-canvas")){
+      const u = unionRect(els.map(e => B.rectOf(e))), pad = 30;
+      B.show({ x:u.x - pad, y:u.y - pad, w:u.w + pad * 2, h:u.h + pad * 2 }, true, true);
+    } else els[0].scrollIntoView({ block:inPage ? "center" : "nearest", behavior:"smooth" });
+    tourTimer = setTimeout(placeTour, 450);
+  }
+  const go = $("#tour-card .go"); if (go) go.focus({ preventScroll:true });
+}
+function placeTour(){
+  if (tourI < 0) return;
+  const els = tourEls(tourList()[tourI].target); if (!els.length){ placeCard(null); return; }
+  const u = unionRect(els.map(clientRect)), pad = 8;
+  const r = { left:Math.max(6, u.x - pad), top:Math.max(6, u.y - pad), right:Math.min(innerWidth - 6, u.x + u.w + pad), bottom:Math.min(innerHeight - 6, u.y + u.h + pad) };
+  Object.assign($("#tour-spot").style, { left:r.left + "px", top:r.top + "px", width:Math.max(0, r.right - r.left) + "px", height:Math.max(0, r.bottom - r.top) + "px" });
+  placeCard(r);
+}
+function placeCard(r){
+  const c = $("#tour-card"), cw = c.offsetWidth, ch = c.offsetHeight, m = 14, W = innerWidth, H = innerHeight;
+  let x, y;
+  if (!r){ x = (W - cw) / 2; y = (H - ch) / 2; }
+  else if (r.bottom + m + ch <= H - 8){ y = r.bottom + m; x = r.left; }
+  else if (r.top - m - ch >= 8){ y = r.top - m - ch; x = r.left; }
+  else if (r.right + m + cw <= W - 8){ x = r.right + m; y = r.top; }
+  else if (r.left - m - cw >= 8){ x = r.left - m - cw; y = r.top; }
+  else { x = (W - cw) / 2; y = H - ch - 16; }
+  c.style.left = Math.min(Math.max(8, x), W - cw - 8) + "px";
+  c.style.top = Math.min(Math.max(8, y), H - ch - 8) + "px";
+}
+let tourRaf = 0;
+const tourFollow = () => { if (tourI < 0) return; cancelAnimationFrame(tourRaf); tourRaf = requestAnimationFrame(placeTour); };
+addEventListener("scroll", tourFollow, true);
+addEventListener("resize", tourFollow);
+
+/* ---------- events ---------- */
+document.addEventListener("input", e => {
+  const el = e.target.closest("[data-path]");
+  if (!el || el.closest("[data-readonly]")) return;
+  setPath(state, el.dataset.path, el.type === "checkbox" ? el.checked : el.value);
+  if (el.tagName === "TEXTAREA") autosize(el);
+  updateProgress(); scheduleSave();
+});
+document.addEventListener("click", e => {
+  const rc = e.target.closest("[data-rclear]");
+  if (rc){ state.review.clarity[rc.dataset.rclear] = ""; $$(`input[name="rv-${rc.dataset.rclear}"]`).forEach(i => i.checked = false); scheduleSave(); return; }
+  const chip = e.target.closest(".chip[data-pr]");
+  if (chip){
+    const row = state.rows[chip.dataset.fn], id = chip.dataset.pr;
+    row.principles = row.principles.includes(id) ? row.principles.filter(x => x !== id) : [...row.principles, id].sort();
+    const on = row.principles.includes(id);
+    chip.classList.toggle("on", on); chip.setAttribute("aria-pressed", String(on));
+    updateProgress(); scheduleSave(); return;
+  }
+  const tb = e.target.closest("[data-tour]");
+  if (tb){ const a = tb.dataset.tour; if (a === "close") endTour(); else tourGo(a === "next" ? 1 : -1); return; }
+  if (e.target.closest("[data-tour-start]")){ startTour(); return; }
+  const info = e.target.closest("[data-info]"); if (info){ openInfo(info.dataset.info); return; }
+  const tab = e.target.closest(".tab"); if (tab){ showView(tab.dataset.view, true); return; }
+  const ex = e.target.closest("[data-ex]"); if (ex){ ui.example = ex.dataset.ex; saveUI(); renderExamples(); return; }
+  const g = e.target.closest("[data-goto]"); if (g){ goTo(g.dataset.goto); return; }
+  const z = e.target.closest("[data-zoom]");
+  if (z){
+    const B = boards[ui.view]; if (!B) return;
+    if (z.dataset.zoom === "fit"){ B.fit(true); return; }
+    B.bd.classList.add("anim"); setTimeout(() => B.bd.classList.remove("anim"), 400);
+    B.zoomAt(B.vp.clientWidth / 2, B.vp.clientHeight / 2, B.s * (z.dataset.zoom === "in" ? 1.25 : 0.8)); return;
+  }
+  const md = e.target.closest("[data-mode]");
+  if (md){ ui.mode = canvasWanted() ? "page" : "canvas"; saveUI(); Object.values(boards).forEach(B => B.ready = false); layoutBoards(); return; }
+});
+$("#tabs-spiral").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tabs = $$(".tab"); const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); showView(n.dataset.view, true);
+});
+$$(".guide-toggle").forEach(g => g.addEventListener("change", e => {
+  ui.guide = e.target.checked; saveUI();
+  $$(".guide-toggle").forEach(x => x.checked = ui.guide);
+  document.body.classList.toggle("hide-guide", !ui.guide);
+  document.body.classList.toggle("show-guide", ui.guide);
+  $$("[data-ph]").forEach(el => { if (ui.guide) el.placeholder = el.dataset.ph; else el.removeAttribute("placeholder"); });
+  autosizeAll();
+}));
+$("#info-close").addEventListener("click", closeInfo);
+$("#btn-easy").addEventListener("click", () => setLanguage(ui.lang === "easy" ? "std" : "easy"));
+$("#btn-tour").addEventListener("click", startTour);
+$("#btn-manual").addEventListener("click", openManual);
+$("#info").addEventListener("click", e => { if (e.target === e.currentTarget) closeInfo(); });
+$("#btn-save").addEventListener("click", exportJSON);
+$("#btn-csv").addEventListener("click", exportCSV);
+$("#btn-print").addEventListener("click", () => { try { window.print(); } catch(e){} });
+$("#btn-open").addEventListener("click", () => $("#file-in").click());
+$("#file-in").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) importFile(f); e.target.value = ""; });
+$("#btn-clear").addEventListener("click", () => { $("#confirm-q").textContent = t("confirmQ"); $("#confirm").hidden = false; $("#confirm-no").focus(); });
+$("#confirm-no").addEventListener("click", () => { $("#confirm").hidden = true; $("#btn-clear").focus(); });
+$("#confirm-yes").addEventListener("click", () => {
+  state = blankState(); renderDetails(); renderTemplate(); saveState();
+  $("#confirm").hidden = true; toast("Template cleared");
+});
+document.addEventListener("keydown", e => {
+  if (tourI >= 0){
+    if (e.key === "Escape"){ e.preventDefault(); endTour(); }
+    else if (e.key === "ArrowRight"){ e.preventDefault(); tourGo(1); }
+    else if (e.key === "ArrowLeft"){ e.preventDefault(); tourGo(-1); }
+    return;
+  }
+  const B = boards[ui.view];
+  if (B && B.panel.classList.contains("is-canvas") && !e.target.closest("textarea,input,select") && !e.ctrlKey && !e.metaKey && !e.altKey){
+    if (e.key === "+" || e.key === "=") { B.zoomAt(B.vp.clientWidth / 2, B.vp.clientHeight / 2, B.s * 1.25); e.preventDefault(); return; }
+    if (e.key === "-") { B.zoomAt(B.vp.clientWidth / 2, B.vp.clientHeight / 2, B.s * 0.8); e.preventDefault(); return; }
+    if (e.key === "0") { B.fit(true); e.preventDefault(); return; }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && saveMode !== "none" && saveMode !== "pending"){ e.preventDefault(); exportJSON(); }
+});
+
+/* ---------- boot ---------- */
+loadState();
+$("#fw-short").textContent = FRAMEWORK.short;
+$("#fw-full").textContent = FRAMEWORK.full;
+applyLanguage(); applyStatic();
+$$(".guide-toggle").forEach(x => x.checked = ui.guide);
+document.body.classList.toggle("hide-guide", !ui.guide);
+document.body.classList.toggle("show-guide", ui.guide);
+renderDetails(); renderTemplate(); renderExamples();
+const hashView = (location.hash || "").replace("#", "");
+showView(hashView === "examples" || hashView === "template" ? hashView : ui.view, false);
+initDownloads();
+boards.template = makeBoard("template"); boards.examples = makeBoard("examples");
+layoutBoards(true);
+/* floating top bar: how much of the navy bar scrolls away, and how much space the bars take while scrolling */
+function setSticky(){
+  const m = $(".mast"), right = $(".mast-right"), narrow = innerWidth < 760;
+  const hide = narrow || !right ? 0 : Math.max(0, right.offsetTop - 8);
+  const vis = narrow ? 0 : m.offsetHeight - hide;
+  const tb = $$(".toolbar").find(x => x.offsetHeight), r = document.documentElement.style;
+  r.setProperty("--mast-hide", hide + "px"); r.setProperty("--mast-vis", vis + "px");
+  r.setProperty("--sticky-h", vis + (tb ? tb.offsetHeight : 0) + "px");
+}
+setSticky(); addEventListener("resize", setSticky);
+if (window.ResizeObserver){ const ro = new ResizeObserver(() => { setSticky(); Object.values(boards).forEach(sizeViewport); }); $$(".toolbar, .mast").forEach(el => ro.observe(el)); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (canvasWanted()) { Object.values(boards).forEach(B => B.ready = false); layoutBoards(); } });
+window.addEventListener("hashchange", () => { const v = (location.hash || "").replace("#", ""); if (v === "template" || v === "examples") showView(v, false); });
+/* the board may have been laid out before the fonts and sizes settled */
+Object.values(boards).forEach(B => B.ready = false); showView(ui.view, false);
+window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(() => { autosizeAll(); layoutBoards(); }, 150); });
+/* first visit: offer the tour */
+if (!ui.tourSeen) setTimeout(() => { if (tourI < 0 && !$("#info").open) startTour(); }, 900);
+</script>
+
+</body>
+</html>
