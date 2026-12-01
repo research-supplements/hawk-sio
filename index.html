@@ -469,7 +469,7 @@ footer.src p{margin:0}
 const FRAMEWORK = {
   short:"HAWK Spiral",
   full:"Human-Centric AI Work-System Design Kit (HAWK)",
-  version:"Version 20 · workshop version with the review of the framework · 1 December 2026",
+  version:"Version 20 · with the review of the framework · 1 December 2026",
   storageKey:"haispiral-wdc-v1",
   uiKey:"haispiral-ui-v1",
 };
@@ -904,7 +904,7 @@ const L = {
     otherPr:"Other principle",
     otherPrPh:"Your own principle, if none of the four fits",
     revTitle:"Review of the framework",
-    revLede:"For participants in a co-design workshop: please share your view of the HAWK Spiral. Your answers are saved with this cycle and included when you export it.",
+    revLede:"Please share your view of the HAWK Spiral. Your answers are saved with this cycle and included when you export it.",
     revUseful:"How useful is the toolkit in practice?",
     revEase:"How easy to use is it?",
     revComplete:"How complete is the current framework?",
@@ -979,7 +979,7 @@ const L = {
     otherPr:"Other goal",
     otherPrPh:"Your own goal, if none of the four fits",
     revTitle:"Your opinion",
-    revLede:"Did you take part in a workshop? Please tell us what you think of the HAWK Spiral. Your answers are saved with this round.",
+    revLede:"Please tell us what you think of the HAWK Spiral. Your answers are saved with this round.",
     revUseful:"How useful is the toolkit in practice?",
     revEase:"How easy is it to use?",
     revComplete:"How complete is the framework now?",
@@ -1354,8 +1354,8 @@ const TOUR = [
     std:{ title:"Moving around", text:"Jump to any part with these buttons. On the board, drag the empty background to move, and zoom with Ctrl + scroll, the zoom buttons or a double-click." },
     easy:{ title:"Moving around", text:"Use these buttons to jump to a step. Drag the empty background to move. Use Ctrl and scroll, or the + and − buttons, to zoom." } },
   { target:"#tpl-review",
-    std:{ title:"Review of the framework", text:"Taking part in a workshop? Give your view of the framework here: how clear each part was, how useful it is in practice, how easy it is to use and how complete it is." },
-    easy:{ title:"Your opinion", text:"Did you take part in a workshop? Tell us here what you think." } },
+    std:{ title:"Review of the framework", text:"Give your view of the framework here: how clear each part was, how useful it is in practice, how easy it is to use and how complete it is." },
+    easy:{ title:"Your opinion", text:"Tell us here what you think." } },
   { target:"#actions",
     std:{ title:"Saving your work", text:"Entries stay in this browser only. Export saves a file you can share, or open again later with Import. The manual and the easy-language version are here too." },
     easy:{ title:"Saving", text:"What you write stays in this browser only. Save file keeps a copy you can share or open again later. Help and the easy language are here too." } },
@@ -1381,7 +1381,7 @@ const MANUAL = {
 <h3 class="dlg-sub">Worker attributes</h3>
 <p>The band at the top runs through all six steps. Tick the attributes you considered and note how they shaped the design. Record considerations for worker groups, not individuals.</p>
 <h3 class="dlg-sub">Review of the framework</h3>
-<p>Workshop participants: give your view of the framework in the box on the right of the template.</p>
+<p>Give your view of the framework in the box on the right of the template.</p>
 <h3 class="dlg-sub">Tips</h3>
 <ul><li><b>Show guidance</b> turns the help questions on or off; the <b>i</b> buttons explain each step.</li>
 <li>On the board, drag the empty background to move; zoom with Ctrl + scroll, the zoom buttons or a double-click. <b>Page view</b> shows everything as a normal page.</li>
@@ -1404,7 +1404,7 @@ const MANUAL = {
 <h3 class="dlg-sub">Different workers</h3>
 <p>The band at the top is about all six steps. Tick what you looked at and write down what it changed. Write about groups of workers, not about one person.</p>
 <h3 class="dlg-sub">Your opinion</h3>
-<p>Did you take part in a workshop? Tell us what you think in the box on the right.</p>
+<p>Tell us what you think in the box on the right.</p>
 <h3 class="dlg-sub">Tips</h3>
 <ul><li><b>Show help text</b> shows or hides the help questions. The <b>i</b> buttons explain each step.</li>
 <li>Drag the empty background to move. Use Ctrl and scroll, or the + and − buttons, to zoom. <b>Show as page</b> shows everything as a normal page.</li>
@@ -1627,7 +1627,7 @@ function renderTemplate(){
   updateProgress(); autosizeAll();
 }
 
-/* ---------- review of the framework (feedback from co-design workshop participants) ---------- */
+/* ---------- review of the framework (feedback from users of the toolkit) ---------- */
 function reviewParts(){ return [...STEPS.map(st => ({ id:"s" + st.n, n:st.n, label:st.title })), { id:"wa", n:0, label:t("waTitle") }]; }
 function renderReview(){
   const R = state.review, five = [1,2,3,4,5];
